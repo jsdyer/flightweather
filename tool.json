@@ -1,7 +1,7 @@
 {
   "id": "flightweather",
   "title": "Flight Weather",
-  "description": "Keep airport forecasts and compare them with later observations.",
+  "description": "Compare airport forecasts with observations and look up Canadian airport codes.",
   "category": "field-kit",
   "tags": [
     "aviation",
@@ -24,7 +24,7 @@
   "data_info": {
     "mode": "snapshot",
     "detail": "Retained NOAA/NWS airport weather and a separately dated OurAirports directory of Canadian airport codes.",
-    "cadence": "Hourly",
+    "cadence": "Hourly weather reports; Canadian airport directory refreshed manually",
     "probes": [
       {
         "label": "Data retrieved",
