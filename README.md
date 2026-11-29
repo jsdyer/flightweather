@@ -4,7 +4,12 @@ Keep airport forecasts on the record, then compare them with later METAR/SPECI o
 
 <!-- coolcode:guide -->
 Choose an airport and a dated capture, then select a TAF edition. **Saved before observation** shows only outcomes that occurred after this tool had saved that forecast. A new collection can have no such outcomes yet; hourly captures grow the record. **Issued before observation (reconstructed)** can inspect earlier observations but is explicitly labelled retrospective. TEMPO and PROB alternatives stay separate, and BECMG transitions are excluded from deterministic pairing until the next FM period. Save receipt JSON to keep a portable copy.
+The airport-code directory adds a separately dated Canadian OurAirports snapshot. Search an IATA code such as YFB, an ICAO code such as CYFB, or a community name. The catalogue includes airfields, heliports and closed facilities, and its scheduled-service flag is not a live flight schedule.
 <!-- /coolcode:guide -->
+
+## Refresh airport codes
+
+Run `python3 scripts/refresh_airports.py` to retrieve the public OurAirports CSV and update the Canadian subset. Review `web/data/airports.json`, run the normal checks and publish. The community data is distributed under the Unlicense. Its refresh is independent of the hourly airport-weather collector.
 
 ## Use it
 
