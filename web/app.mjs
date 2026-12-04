@@ -110,9 +110,9 @@ function related(code){
   if(a&&!imported)add('Link to '+a.label+' weather',airportURL(code));
   if(a?.directoryId)add('Airport codes and location','./airports/'+a.directoryId+'/');
   add('Strange Skies · occurrence reports'+(a?' mentioning '+code:''),'https://coolcode.ca/strangeskies/'+(a?'#q='+code+'&year=':''));
-  const traffic={CYVR:'(YVR)',CYHZ:'(YHZ)',CYYC:'(YYC)',CYEG:'(YEG)',CYWG:'(YWG)',CYYZ:'(YYZ)',CYOW:'(YOW)',CYUL:'(YUL)',CYQB:'Jean Lesage',CYYT:"St John",CYTZ:'Billy Bishop'};
+  const traffic={CYVR:'(YVR)',CYHZ:'(YHZ)',CYYC:'(YYC)',CYEG:'(YEG)',CYWG:'(YWG)',CYYZ:'(YYZ)',CYOW:'(YOW)',CYUL:'(YUL)',CYQB:'Jean Lesage',CYYT:"St John",CYTZ:'Toronto Billy Bishop',CYYJ:'Victoria International',CYXY:'Erik Nielsen'};
   const term=a&&(traffic[code]||a.label);
-  add('Terminal Pulse · passenger traffic','https://coolcode.ca/terminalpulse/'+(term?'?'+new URLSearchParams({q:term,facet:a.region==="Québec"?"Quebec":a.region}):''));
+  add('Terminal Pulse · search passenger traffic','https://coolcode.ca/terminalpulse/'+(term?'?'+new URLSearchParams({q:term,facet:a.region==="Québec"?"Quebec":a.region}):''));
   add('Plane Here · identify aircraft','https://coolcode.ca/planehere/');
   add('Weather Archive · station history','https://coolcode.ca/weatherarchive/');
 }

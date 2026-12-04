@@ -16,7 +16,7 @@
 #airport-name:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-#nearby-links {display:flex;flex-wrap:wrap;gap:.45rem 1.15rem;margin:1rem 0 1.4rem;font-size:.93rem}
+#nearby-links {text-align:left;display:flex;flex-wrap:wrap;gap:.45rem 1.15rem;margin:1rem 0 1.4rem;font-size:.93rem}
 #nearby-links a {display:inline-block;padding:.2rem 0}
 .airport-picker .airport-button {min-width:0;overflow-wrap:anywhere;padding:.65rem}
 .airport-picker .airport-button strong {font-size:1rem}
@@ -24,3 +24,8 @@
 .airport-picker #airports p {grid-column:1/-1}
 #match-count {display:inline-block}
 .reports[hidden] {display:none}
+
+#matched {white-space:normal;max-width:100%;margin:.25rem 0}
+#matched[hidden] {display:none}
+#airport-name {scroll-margin-top:3rem}
+#comparison-title {scroll-margin-top:3rem}
