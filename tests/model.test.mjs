@@ -10,5 +10,11 @@ test('ceiling distinguishes clear, vertical visibility and missing data',()=>{as
 test('variable and calm wind cannot create a direction error',()=>{assert.equal(directionDifference('VRB',90),null);assert.equal(compare(f,[{...obs(7200),wspd:0}])[0].directionDifference,null);});
 test('earlier captures exclude later reports and additions support new airports',()=>{const d={observations:[{...obs(7200),firstCapturedAt:epoch+8000},{...obs(7200),icaoId:'CYYZ',firstCapturedAt:epoch+9000}],forecasts:[f]};assert.equal(available(d,epoch+8500).observations.length,1);assert.equal(airportRecords(d,'CYYZ').observations.length,1);});
 test('CSV protects cells and quotes safely',()=>{assert.equal(csv([['=SUM(A1)','a"b',null]]),'"\'=SUM(A1)","a""b",""');});
-import {readFileSync} from 'node:fs';import {validateLedger} from '../web/model.mjs';
-test('real receipt validates and malformed forecast periods fail before rendering',()=>{const d=JSON.parse(readFileSync(new URL('../web/data/ledger.json',import.meta.url)));assert.equal(validateLedger(d),d);for(const change of [r=>r.forecasts[0].validTimeFrom=null,r=>r.forecasts[0].fcsts[0].timeTo='bad',r=>r.forecasts[0].firstCapturedAt='bad',r=>r.forecasts[0].id='',r=>r.captures[0].coverage='bad',r=>r.forecasts[0].fcsts[0].timeFrom=r.forecasts[0].fcsts[0].timeTo]){const x=structuredClone(d);change(x);assert.throws(()=>validateLedger(x));}});
+import {execFileSync} from 'node:child_process';import {fileURLToPath} from 'node:url';import {validateLedger} from '../web/model.mjs';
+test('real receipt validates and malformed forecast periods fail before rendering',()=>{const d=JSON.parse(execFileSync('python3',['-c',`
+import sys,json
+sys.path.insert(0,'scripts')
+from weather_store import load,Path
+d=load(Path('web/data'))
+for k in ('captures','observations','forecasts'):d[k]=d[k][:1]
+print(json.dumps(d))`],{cwd:fileURLToPath(new URL('../',import.meta.url))}));assert.equal(validateLedger(d),d);for(const change of [r=>r.forecasts[0].validTimeFrom=null,r=>r.forecasts[0].fcsts[0].timeTo='bad',r=>r.forecasts[0].firstCapturedAt='bad',r=>r.forecasts[0].id='',r=>r.captures[0].coverage='bad',r=>r.forecasts[0].fcsts[0].timeFrom=r.forecasts[0].fcsts[0].timeTo]){const x=structuredClone(d);change(x);assert.throws(()=>validateLedger(x));}});

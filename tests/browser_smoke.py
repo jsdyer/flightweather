@@ -35,6 +35,12 @@ def main():
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
                 expect(page.locator("#airport-name")).to_have_text(default["label"])
+                assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('/ledger.json'))")
+                assert 'strangeskies/#q='+default['icao'] in page.locator('#nearby-links a[href*=strangeskies]').get_attribute('href')
+                assert page.locator('#nearby-links a[href*=terminalpulse]').count()==1
+                if page.locator('#matched').is_visible():
+                    page.locator('#matched').click()
+                    assert not page.locator('#csv').is_disabled()
                 coverage = page.get_by_text("Airport coverage and capture time", exact=True)
                 coverage.click()
                 assert int(page.locator("#airport-count").inner_text()) == len(data["airports"])
@@ -51,7 +57,7 @@ def main():
                 page.locator("#airport-search").fill(alternative["icao"])
                 assert page.locator(".airport-button").count() == 1
                 page.locator(".airport-button").click()
-                assert page.locator("#airport-name").inner_text() == alternative["label"]
+                expect(page.locator("#airport-name")).to_have_text(alternative["label"])
                 expect(page.locator("#raw-observation")).to_be_visible()
                 expect(page.locator("#raw-observation")).to_contain_text(alternative["icao"])
                 page.locator("#airport-search").fill("<img src=x onerror=alert(1)>")
@@ -65,7 +71,7 @@ def main():
                 assert '"icao": "CYYZ"' in page.locator("#config-entry").inner_text()
                 page.screenshot(path=str(screenshots / "desktop.png"), full_page=True)
                 page.set_viewport_size({"width": 390, "height": 844})
-                tool_url = page.url
+                tool_url = page.url.split("?")[0]
                 page.goto("about:blank")
                 page.goto(tool_url)
                 expect(page.locator("#airport-name")).to_have_text(default["label"])
@@ -83,6 +89,20 @@ def main():
                 page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
+                if any(a['icao']=='CYFB' for a in data['airports']):
+                    page.goto(tool_url+'?airport=YFB#workspace')
+                    expect(page.locator('#airport-region')).to_contain_text('CYFB')
+                    page.locator('#airport-search').fill('montreal')
+                    expect(page.locator('.airport-button')).to_have_count(1)
+                    page.locator('#airport-search').press('Enter')
+                    expect(page.locator('#airport-region')).to_contain_text('CYUL')
+                    page.set_viewport_size({'width':320,'height':820})
+                    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    with page.expect_download() as event: page.locator('#save').click()
+                    saved=event.value.path()
+                    assert json.loads(saved.read_text())['airports'][0]['icao']=='CYUL'
+                    page.locator('#import').set_input_files(dict(name='saved.json',mimeType='application/json',buffer=saved.read_bytes()))
+                    expect(page.locator('#status')).to_contain_text('Imported receipt')
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: airport selection, captured/reconstructed modes, configurable expansion, safe text, mobile layout")

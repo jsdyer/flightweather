@@ -11,20 +11,127 @@ const ceil=r=>{if(!r)return '—';const c=ceiling(r);return c.value!==null?`${nu
 const message=s=>$('status').textContent=s;
 function option(parent,value,label){const o=el('option',label);o.value=value;parent.append(o);}
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type}));const a=el('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function setData(data){ledger=validateLedger(data);captureAt=ledger.captures.at(-1)?.at||ledger.retrievedAt;$('capture').replaceChildren();for(const c of [...ledger.captures].reverse())option($('capture'),c.at,time(c.at)+' UTC');renderCapture();}
-function renderCapture(){captureAt=$('capture').value||captureAt;view=available(ledger,captureAt);const ids=new Set(ledger.captures.filter(c=>seconds(c.at)<=seconds(captureAt)).flatMap(c=>c.airports));view.airports=ledger.airports.filter(a=>ids.has(a.icao));if(!view.airports.some(a=>a.icao===airport))airport=view.airports[0]?.icao||'';$('airport-count').textContent=view.airports.length;$('forecast-count').textContent=view.forecasts.length;$('observation-count').textContent=view.observations.length;$('retrieved').textContent=time(captureAt);renderAirports();renderAirport();const age=(Date.now()/1000-seconds(ledger.retrievedAt))/3600;message(age>4?`The latest collection is ${Math.floor(age)} hours old. These retained reports are dated evidence; an hourly schedule is not a live feed.`:`${ledger.captures.length} dated capture${ledger.captures.length===1?'':'s'} retained. All report times are UTC.`);}
-function renderAirports(){const q=$('airport-search').value.trim().toLowerCase();$('airports').replaceChildren();for(const a of view.airports.filter(a=>`${a.icao} ${a.label} ${a.region||''}`.toLowerCase().includes(q))){const b=el('button',undefined,'airport-button');b.setAttribute('aria-pressed',String(a.icao===airport));b.append(el('strong',a.label),el('span',a.icao+' · '+(a.region||'Airport')));b.onclick=()=>{
-    airport=a.icao;
-    renderAirports();
+let catalogue, imported=null, options=[], sequence=0;
+const clean=value=>String(value||'').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+async function read(path){
+  const response=await fetch(path,{cache:'no-cache'});
+  if(!response.ok)throw Error('Saved reports could not be loaded.');
+  return response.json();
+}
+function start(){
+  const source=imported||catalogue;
+  $('capture').replaceChildren();
+  for(const c of [...source.captures].reverse())option($('capture'),c.at,time(c.at)+' UTC');
+  $('airport-search').value='';
+  return selectCapture();
+}
+function selectCapture(){
+  const source=imported||catalogue;
+  captureAt=$('capture').value;
+  const ids=new Set(source.captures.filter(c=>seconds(c.at)<=seconds(captureAt)).flatMap(c=>c.airports));
+  options=source.airports.filter(a=>ids.has(a.icao));
+  if(!options.some(a=>a.icao===airport))airport=options[0]?.icao||'';
+  const totals=imported?available(imported,captureAt):source.captures.find(c=>c.at===captureAt);
+  $('airport-count').textContent=options.length;
+  $('forecast-count').textContent=num(imported?totals.forecasts.length:totals.forecasts);
+  $('observation-count').textContent=num(imported?totals.observations.length:totals.observations);
+  $('retrieved').textContent=time(captureAt);
+  renderAirports();
+  return choose(airport,false);
+}
+function renderAirports(){
+  const q=clean($('airport-search').value),list=$('airports');
+  const regionSearch=q&&options.some(row=>clean(row.regionCode)===q);
+  const matches=options.filter(a=>{
+    const text=clean([a.icao,a.iata,a.label,a.name,a.region].join(' '));
+    return regionSearch?clean(a.regionCode)===q:q.split(' ').every(word=>text.includes(word));
+  });
+  if(q)matches.sort((a,b)=>Number(clean(b.regionCode)===q)-Number(clean(a.regionCode)===q)||a.label.localeCompare(b.label,'en-CA'));
+  list.replaceChildren();
+  $('match-count').textContent=q?matches.length+' of '+options.length+' airports':options.length+' airports in this capture';
+  for(const a of matches){
+    const b=el('button',undefined,'airport-button');
+    b.dataset.code=a.icao;
+    b.setAttribute('aria-pressed',String(a.icao===airport));
+    b.append(el('strong',a.label),el('span',[a.iata,a.icao,a.regionCode||a.region].filter(Boolean).join(' · ')));
+    b.onclick=()=>choose(a.icao,true);
+    list.append(b);
+  }
+  if(!matches.length){
+    list.append(el('p','No airports match this capture. Try a shorter name, a newer capture or the airport code directory.','small'));
+  }
+}
+function airportURL(code){
+  const url=new URL(location.href);
+  url.search='';url.searchParams.set('airport',code);url.hash='workspace';
+  return url;
+}
+async function choose(code,focus){
+  const token=++sequence;
+  airport=code;
+  for(const b of $('airports').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.code===code));
+  $('save').disabled=true;
+  $('airport-share-note').hidden=!imported;
+  const panel=document.querySelector('.reports');
+  panel.hidden=true;
+  message('Loading '+code+'…');
+  try{
+    if(!/^[A-Z]{4}$/.test(code))throw Error('Choose a capture with airport reports.');
+    const data=imported||(ledger?.airports.length===1&&ledger.airports[0].icao===code?ledger:
+      validateLedger(await read('./data/stations/'+code+'.json?at='+encodeURIComponent(catalogue.retrievedAt))));
+    if(token!==sequence)return;
+    if(!imported&&(data.retrievedAt!==catalogue.retrievedAt||data.airports[0].icao!==code))
+      throw Error('The published collection changed. Reload this page for the latest capture.');
+    ledger=data;
+    view=available(ledger,captureAt);
     renderAirport();
-    const heading=$('airport-name');
-    heading.focus({preventScroll:true});
-    heading.scrollIntoView({block:'start'});
-  };$('airports').append(b);}if(!$('airports').children.length)$('airports').append(el('p','No airports match this collection. Use “Add another airport” below.','small'));}
+    related(code);
+    panel.hidden=false;
+    $('save').disabled=false;
+    const age=(Date.now()/1000-seconds(ledger.retrievedAt))/3600;
+    message(imported?'Imported receipt in this tab only. Reload for the published collection.':
+      (age>4?'Latest collection is '+Math.floor(age)+' hours old. ':'')+
+      'Viewing '+time(captureAt)+' UTC. Choose an earlier capture to see what was known then.');
+    if(focus){
+      if(!imported)history.replaceState(null,'',airportURL(code));
+      const heading=$('airport-name');
+      heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
+    }
+  }catch(error){
+    if(token!==sequence)return;
+    ledger=null;view=null;
+    message(code+' · '+error.message+' Select the airport again to retry.');
+  }
+}
+function related(code){
+  const a=catalogue?.airports.find(row=>row.icao===code);
+  const list=$('nearby-links');list.replaceChildren();
+  function add(text,url){const anchor=el('a',text);anchor.href=url;anchor.referrerPolicy='no-referrer';list.append(anchor);}
+  if(a&&!imported)add('Link to '+a.label+' weather',airportURL(code));
+  if(a?.directoryId)add('Airport codes and location','./airports/'+a.directoryId+'/');
+  add('Strange Skies · occurrence reports'+(a?' mentioning '+code:''),'https://coolcode.ca/strangeskies/'+(a?'#q='+code+'&year=':''));
+  const traffic={CYVR:'(YVR)',CYHZ:'(YHZ)',CYYC:'(YYC)',CYEG:'(YEG)',CYWG:'(YWG)',CYYZ:'(YYZ)',CYOW:'(YOW)',CYUL:'(YUL)',CYQB:'Jean Lesage',CYYT:"St John",CYTZ:'Billy Bishop'};
+  const term=a&&(traffic[code]||a.label);
+  add('Terminal Pulse · passenger traffic','https://coolcode.ca/terminalpulse/'+(term?'?'+new URLSearchParams({q:term,facet:a.region==="Québec"?"Quebec":a.region}):''));
+  add('Plane Here · identify aircraft','https://coolcode.ca/planehere/');
+  add('Weather Archive · station history','https://coolcode.ca/weatherarchive/');
+}
 function renderAirport(){const a=view.airports.find(a=>a.icao===airport);if(!a)return;const records=airportRecords(view,airport),latest=records.observations[0];$('airport-name').textContent=a.label;$('airport-region').textContent=`${a.icao} · ${a.region||'AIRPORT'}`;$('official').href='https://aviationweather.gov/data/metar/?id='+encodeURIComponent(airport);const cap=ledger.captures.find(c=>c.at===captureAt)?.coverage?.find(c=>c.icao===airport);$('airport-note').textContent=latest?`Latest retained observation ${time(latest.obsTime)} UTC · ${latest.metarType||'METAR'}${seconds(captureAt)-latest.obsTime>10800?' · over 3 hours before this capture':''}${cap&&cap.metars===0?' · no reports returned in this collection':''}`:'No observation retained for this airport.';$('wind').textContent=wind(latest);$('visibility').textContent=vis(latest);$('ceiling').textContent=ceil(latest);$('raw-observation').textContent=latest?.rawOb||'No raw observation available.';$('forecast').replaceChildren();for(const f of records.forecasts)option($('forecast'),f.id,time(f.issueTime)+' UTC'+(/\bAMD\b/.test(f.rawTAF)?' · amended':''));$('forecast').disabled=!records.forecasts.length;if(!records.forecasts.length)option($('forecast'),'','No TAF retained');edition=records.forecasts[0]||null;$('forecast-badge').textContent=`${records.forecasts.length} edition${records.forecasts.length===1?'':'s'}`;renderForecast();}
 function renderForecast(){const f=edition;$('periods').replaceChildren();if(!f){$('forecast-date').textContent='No TAF was returned for this airport. Some airports do not issue TAFs; absence is not a failed forecast.';$('raw-forecast').textContent='No TAF retained.';pairs=[];renderComparison();return;}$('forecast-date').textContent=`Valid ${time(f.validTimeFrom)} to ${time(f.validTimeTo)} UTC · first captured ${time(f.firstCapturedAt)} UTC`;$('raw-forecast').textContent=f.rawTAF;for(const g of f.fcsts){const type=g.fcstChange||'PREVAILING';const conditional=!!g.fcstChange&&g.fcstChange!=='FM';const card=el('article',undefined,'period'+(conditional?' conditional':''));card.append(el('h4',type+(g.probability?' '+g.probability+'%':'')),el('small',`${short(g.timeFrom)}–${short(g.timeTo)} UTC`),el('p',`Wind ${wind(g)} kt · visibility ${vis(g)} SM`),el('p',`Ceiling ${ceil(g)} ft${g.wxString?' · '+g.wxString:''}`));if(conditional)card.append(el('small',type==='BECMG'?'Change window; deterministic pairing pauses until next FM.':'Conditional alternative; not a guaranteed outcome.'));$('periods').append(card);}renderComparison();}
 function renderComparison(){const mode=$('mode').value;pairs=edition?compare(edition,view.observations,mode):[];const paired=pairs.filter(p=>p.forecast).length;const conditional=pairs.filter(p=>p.conditional.length).length;$('comparison-note').textContent=mode==='prospective'?`${paired} prevailing-condition comparisons from ${pairs.length} reports observed after this forecast was saved. ${conditional} reports overlap conditional periods. Collection must run over time to grow this evidence.`:`Reconstructed: ${paired} prevailing-condition comparisons use forecasts issued before each observation. The tool may have saved them later; this is not a pre-captured prediction record. ${conditional} reports overlap conditional periods.`;$('comparison-caption').textContent=`${pairs.length} observed reports in this edition’s validity window · differences are descriptive, not an accuracy score`;$('comparison-rows').replaceChildren();for(const p of pairs){const tr=el('tr');tr.append(el('td',time(p.observation.obsTime)),el('td',`${wind(p.forecast)} / ${wind(p.observation)} kt`),el('td',`${vis(p.forecast)} / ${vis(p.observation)} SM`),el('td',`${ceil(p.forecast)} / ${ceil(p.observation)} ft`));const context=el('td');context.append(el('span',p.reason||`${p.leadHours.toFixed(1)} h after issue`));if(p.conditional.length)context.append(el('small',p.conditional.map(g=>(g.fcstChange||'')+(g.probability?' '+g.probability+'%':'')).join(' · '),'context'));if(!p.prospective)context.append(el('small','Captured retrospectively'));tr.append(context);$('comparison-rows').append(tr);}if(!pairs.length){const cell=el('td',edition?'No eligible observations yet. The forecast is preserved; future hourly collections can supply the outcomes. Switch to reconstructed comparisons to inspect observations that occurred before the first capture.':'Select an airport with a retained TAF to compare.');cell.colSpan=5;$('comparison-rows').append(el('tr'));$('comparison-rows').lastChild.append(cell);}$('csv').disabled=!pairs.length;drawChart();}
 const svgEl=(name,attrs={},text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;};
 function drawChart(){const parent=$('chart');parent.replaceChildren();if(!edition){parent.append(el('p','No forecast chart available.','empty'));return;}const metric=$('metric').value;const value=r=>r?(metric==='wind'?number(r.wspd):ceiling(r).value):null;const f=edition,x0=f.validTimeFrom,x1=f.validTimeTo;const boundaries=[...new Set([x0,x1,...f.fcsts.flatMap(g=>[g.timeFrom,g.timeTo])])].filter(t=>t>=x0&&t<=x1).sort((a,b)=>a-b);const segments=[];for(let i=0;i<boundaries.length-1;i++){const from=boundaries[i],to=boundaries[i+1],g=groupsAt(f,(from+to)/2).base,v=value(g);if(v!==null)segments.push({from,to,v});}const actual=pairs.map(p=>({t:p.observation.obsTime,v:value(p.observation)})).filter(p=>p.v!==null);const values=[...segments.map(p=>p.v),...actual.map(p=>p.v)];if(!values.length){parent.append(el('p','This edition does not include a numeric value for the chosen measure. Missing values stay blank.','empty'));return;}const width=760,height=260,pad={l:64,r:20,t:20,b:42},max=Math.max(1,...values)*1.15,x=t=>pad.l+(t-x0)/(x1-x0)*(width-pad.l-pad.r),y=v=>height-pad.b-v/max*(height-pad.t-pad.b);const svg=svgEl('svg',{viewBox:`0 0 ${width} ${height}`,role:'img','aria-label':`${metric==='wind'?'Wind speed':'Ceiling'} forecast and ${actual.length} observed values. Exact values are in the table.`});for(let i=0;i<=4;i++){const v=max*i/4;svg.append(svgEl('line',{x1:pad.l,y1:y(v),x2:width-pad.r,y2:y(v),stroke:'#dce5ec'}),svgEl('text',{x:pad.l-9,y:y(v)+4,'text-anchor':'end'},Math.round(v).toLocaleString()));}for(let i=0;i<=3;i++){const t=x0+(x1-x0)*i/3;svg.append(svgEl('text',{x:x(t),y:height-13,'text-anchor':i===0?'start':i===3?'end':'middle'},short(t)));}for(const s of segments)svg.append(svgEl('line',{x1:x(s.from),y1:y(s.v),x2:x(s.to),y2:y(s.v),stroke:'#1f5c99','stroke-width':3}));for(const p of actual){const c=svgEl('circle',{cx:x(p.t),cy:y(p.v),r:4.5,fill:'#a93e14',stroke:'white','stroke-width':1});c.append(svgEl('title',{},`${time(p.t)} UTC · ${num(p.v)} ${metric==='wind'?'kt':'ft AGL'}`));svg.append(c);}parent.append(svg);const legend=el('div',undefined,'legend');legend.append(el('span','Blue: prevailing forecast'),el('span','Orange: observation'));parent.append(legend);if(!actual.length)parent.append(el('p','The blue segments preserve the forecast. No eligible observed values have arrived in this comparison mode yet.','small'));}
-$('airport-search').oninput=()=>view&&renderAirports();$('capture').onchange=()=>renderCapture();$('forecast').onchange=()=>{edition=view.forecasts.find(f=>f.id===$('forecast').value)||null;renderForecast();};$('mode').onchange=()=>view&&renderComparison();$('metric').onchange=()=>view&&drawChart();$('save').onclick=()=>ledger&&download('flight-weather-receipt.json',JSON.stringify(ledger,null,2),'application/json');$('csv').onclick=()=>download('flight-weather-'+airport+'.csv',csv([['airport','TAF_issue_UTC','TAF_first_captured_UTC','observation_UTC','captured_before_observation','wind_forecast_kt','wind_observed_kt','wind_difference_kt','visibility_forecast_SM','visibility_observed_SM','ceiling_forecast_ft_AGL','ceiling_observed_ft_AGL','conditional_groups','pairing_note'],...pairs.map(p=>[airport,edition.issueTime,edition.firstCapturedAt,new Date(p.observation.obsTime*1000).toISOString(),p.prospective,p.forecast?.wspd,p.observation.wspd,p.windDifference,vis(p.forecast),vis(p.observation),ceil(p.forecast),ceil(p.observation),p.conditional.map(g=>g.fcstChange+(g.probability||'')).join('; '),p.reason||''])]),'text/csv');$('import').onchange=async()=>{const file=$('import').files[0];if(!file)return;try{if(file.size>30_000_000)throw Error('Import limit is 30 MB.');const parsed=validateLedger(JSON.parse(await file.text()));setData(parsed);message('Imported receipt in this tab only. Reload to return to the published collection.');}catch(e){message('Could not import: '+e.message+' The current record is unchanged.');}finally{$('import').value='';}};$('make-config').onclick=()=>{const code=$('new-icao').value.trim().toUpperCase(),label=$('new-label').value.trim();$('config-entry').textContent=/^[A-Z]{4}$/.test(code)&&label?JSON.stringify({icao:code,label,region:''},null,2):'Enter a four-letter ICAO code and an airport label.';};
-try{const [configResponse,response]=await Promise.all([fetch('./config.json'),fetch('./data/ledger.json')]);if(!response.ok||!configResponse.ok)throw Error('The saved collection could not load.');const config=await configResponse.json();airport=config.defaultAirport||config.airports?.[0]?.icao||'CYVR';setData(await response.json());}catch(e){message(e.message);}
+$('airport-search').oninput=renderAirports;
+$('airport-search').onkeydown=e=>{
+  if(e.key==='Enter'&&$('airports').querySelectorAll('button').length===1)$('airports').querySelector('button').click();
+};
+$('capture').onchange=()=>{ $('airport-search').value='';selectCapture(); };
+$('forecast').onchange=()=>{edition=view.forecasts.find(f=>f.id===$('forecast').value)||null;renderForecast();};$('mode').onchange=()=>view&&renderComparison();$('metric').onchange=()=>view&&drawChart();$('save').onclick=()=>ledger&&download('flight-weather-'+airport+'-receipt.json',JSON.stringify(ledger),'application/json');$('csv').onclick=()=>download('flight-weather-'+airport+'.csv',csv([['airport','TAF_issue_UTC','TAF_first_captured_UTC','observation_UTC','captured_before_observation','wind_forecast_kt','wind_observed_kt','wind_difference_kt','visibility_forecast_SM','visibility_observed_SM','ceiling_forecast_ft_AGL','ceiling_observed_ft_AGL','conditional_groups','pairing_note'],...pairs.map(p=>[airport,edition.issueTime,edition.firstCapturedAt,new Date(p.observation.obsTime*1000).toISOString(),p.prospective,p.forecast?.wspd,p.observation.wspd,p.windDifference,vis(p.forecast),vis(p.observation),ceil(p.forecast),ceil(p.observation),p.conditional.map(g=>g.fcstChange+(g.probability||'')).join('; '),p.reason||''])]),'text/csv');$('import').onchange=async()=>{const file=$('import').files[0];if(!file)return;try{if(file.size>30_000_000)throw Error('Import limit is 30 MB.');const parsed=validateLedger(JSON.parse(await file.text()));imported=parsed;await start();}catch(e){message('Could not import: '+e.message+' The current record is unchanged.');}finally{$('import').value='';}};$('make-config').onclick=()=>{const code=$('new-icao').value.trim().toUpperCase(),label=$('new-label').value.trim();$('config-entry').textContent=/^[A-Z]{4}$/.test(code)&&label?JSON.stringify({icao:code,label,region:''},null,2):'Enter a four-letter ICAO code and an airport label.';};
+try{
+  const [config,index]=await Promise.all([read('./config.json'),read('./data/picker.json')]);
+  catalogue=index;
+  const requested=new URL(location.href).searchParams.get('airport')?.toUpperCase();
+  airport=index.airports.find(a=>a.icao===requested||a.iata===requested)?.icao||config.defaultAirport;
+  await start();
+  if(location.hash==='#workspace'&&view)$('airport-name').scrollIntoView({block:'start'});
+}catch(e){message(e.message);}

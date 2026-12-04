@@ -14,6 +14,7 @@ def page(title, url, body, prefix):
 
 def build_airports(root, stage):
     data = json.loads((Path(root) / 'web/data/airports.json').read_text(encoding='utf-8'))
+    weather = {a['icao'] for a in json.loads((Path(stage)/'data/picker.json').read_text())['airports']}
     directory = Path(stage) / 'airports'
     directory.mkdir()
     links, indexed = [], []
@@ -27,6 +28,9 @@ def build_airports(root, stage):
         facts = ''.join(f'<dt>{escape(label)}</dt><dd>{escape(value)}</dd>' for label, value in fields if value)
         official = 'https://ourairports.com/airports/' + quote(record['ident'], safe='') + '/'
         body = f'''<dl>{facts}</dl><p>OurAirports community data retrieved {escape(data['retrieved'])}. The scheduled-service field is a catalogue flag and does not show current flights or airport operating status.</p><p><a href="{official}">OurAirports source record</a> · <a href="../">Search airport codes</a> · <a href="../../">Compare saved airport weather</a> · <a href="https://coolcode.ca/planehere/">Explore Plane Here</a></p>'''
+        if record['icao'] in weather and record['type']!='closed':
+            body = body.replace('<a href="../../">Compare saved airport weather</a>',
+                                f'<a href="../../?airport={quote(record["icao"])}#workspace">See {escape(record["icao"])} forecasts and observations</a>')
         url = f'{BASE}airports/{identifier}/'
         (folder / 'index.html').write_text(page(record['name'], url, body, '../../'), encoding='utf-8')
         links.append(f'<li><a href="./{identifier}/">{escape(record["name"])}</a> · {escape(record["iata"] or record["icao"] or record["ident"])}</li>')

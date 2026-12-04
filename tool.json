@@ -1,7 +1,7 @@
 {
   "id": "flightweather",
   "title": "Flight Weather",
-  "description": "Compare airport forecasts with observations and look up Canadian airport codes.",
+  "description": "Compare airport forecasts with later observations across all Canadian provinces and territories. Search by city or airport code and explore related aviation reports.",
   "category": "field-kit",
   "tags": [
     "aviation",
@@ -10,7 +10,16 @@
     "weather",
     "forecast",
     "Vancouver",
-    "Halifax"
+    "Halifax",
+    "airport codes",
+    "IATA",
+    "ICAO",
+    "Toronto",
+    "Montréal",
+    "Iqaluit",
+    "Deer Lake",
+    "Sydney",
+    "Strange Skies"
   ],
   "icon": "plane",
   "url": "/flightweather/",
@@ -23,21 +32,20 @@
   },
   "data_info": {
     "mode": "snapshot",
-    "detail": "Retained NOAA/NWS airport weather and a separately dated OurAirports directory of Canadian airport codes.",
+    "detail": "NOAA/NWS airport observations and forecasts, with a separate OurAirports code directory. New airports accumulate comparison history after their first capture.",
     "cadence": "Hourly weather reports; Canadian airport directory refreshed manually",
     "probes": [
       {
         "label": "Data retrieved",
-        "url": "https://coolcode.ca/flightweather/data/ledger.json",
+        "url": "https://coolcode.ca/flightweather/data/status.json",
         "path": [
           "retrievedAt"
         ],
         "precision": "minute",
         "count_at": {
           "path": [
-            "observations"
+            "observationCount"
           ],
-          "measure": "length",
           "unit": "reports"
         }
       }

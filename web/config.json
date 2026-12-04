@@ -1,9 +1,165 @@
 {
   "airports": [
-    {"icao": "CYVR", "label": "Vancouver", "region": "British Columbia"},
-    {"icao": "CYHZ", "label": "Halifax", "region": "Nova Scotia"},
-    {"icao": "CYYJ", "label": "Victoria", "region": "British Columbia"},
-    {"icao": "CYXX", "label": "Abbotsford", "region": "British Columbia"}
+    {
+      "icao": "CYVR",
+      "label": "Vancouver",
+      "region": "British Columbia"
+    },
+    {
+      "icao": "CYHZ",
+      "label": "Halifax",
+      "region": "Nova Scotia"
+    },
+    {
+      "icao": "CYYJ",
+      "label": "Victoria",
+      "region": "British Columbia"
+    },
+    {
+      "icao": "CYXX",
+      "label": "Abbotsford",
+      "region": "British Columbia"
+    },
+    {
+      "icao": "CYLW",
+      "label": "Kelowna",
+      "region": "British Columbia"
+    },
+    {
+      "icao": "CYXS",
+      "label": "Prince George",
+      "region": "British Columbia"
+    },
+    {
+      "icao": "CYKA",
+      "label": "Kamloops",
+      "region": "British Columbia"
+    },
+    {
+      "icao": "CYQQ",
+      "label": "Comox",
+      "region": "British Columbia"
+    },
+    {
+      "icao": "CYYC",
+      "label": "Calgary",
+      "region": "Alberta"
+    },
+    {
+      "icao": "CYEG",
+      "label": "Edmonton",
+      "region": "Alberta"
+    },
+    {
+      "icao": "CYQR",
+      "label": "Regina",
+      "region": "Saskatchewan"
+    },
+    {
+      "icao": "CYXE",
+      "label": "Saskatoon",
+      "region": "Saskatchewan"
+    },
+    {
+      "icao": "CYWG",
+      "label": "Winnipeg",
+      "region": "Manitoba"
+    },
+    {
+      "icao": "CYYQ",
+      "label": "Churchill",
+      "region": "Manitoba"
+    },
+    {
+      "icao": "CYYZ",
+      "label": "Toronto Pearson",
+      "region": "Ontario"
+    },
+    {
+      "icao": "CYTZ",
+      "label": "Toronto Billy Bishop",
+      "region": "Ontario"
+    },
+    {
+      "icao": "CYOW",
+      "label": "Ottawa",
+      "region": "Ontario"
+    },
+    {
+      "icao": "CYQT",
+      "label": "Thunder Bay",
+      "region": "Ontario"
+    },
+    {
+      "icao": "CYXU",
+      "label": "London",
+      "region": "Ontario"
+    },
+    {
+      "icao": "CYUL",
+      "label": "Montréal Trudeau",
+      "region": "Québec"
+    },
+    {
+      "icao": "CYQB",
+      "label": "Québec City",
+      "region": "Québec"
+    },
+    {
+      "icao": "CYQM",
+      "label": "Moncton",
+      "region": "New Brunswick"
+    },
+    {
+      "icao": "CYFC",
+      "label": "Fredericton",
+      "region": "New Brunswick"
+    },
+    {
+      "icao": "CYSJ",
+      "label": "Saint John",
+      "region": "New Brunswick"
+    },
+    {
+      "icao": "CYYG",
+      "label": "Charlottetown",
+      "region": "Prince Edward Island"
+    },
+    {
+      "icao": "CYQY",
+      "label": "Sydney",
+      "region": "Nova Scotia"
+    },
+    {
+      "icao": "CYYT",
+      "label": "St. John’s",
+      "region": "Newfoundland and Labrador"
+    },
+    {
+      "icao": "CYDF",
+      "label": "Deer Lake",
+      "region": "Newfoundland and Labrador"
+    },
+    {
+      "icao": "CYYR",
+      "label": "Goose Bay",
+      "region": "Newfoundland and Labrador"
+    },
+    {
+      "icao": "CYXY",
+      "label": "Whitehorse",
+      "region": "Yukon"
+    },
+    {
+      "icao": "CYZF",
+      "label": "Yellowknife",
+      "region": "Northwest Territories"
+    },
+    {
+      "icao": "CYFB",
+      "label": "Iqaluit",
+      "region": "Nunavut"
+    }
   ],
   "historyDays": 90,
   "observationHours": 24,

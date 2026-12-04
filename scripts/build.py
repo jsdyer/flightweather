@@ -8,6 +8,7 @@ import shutil
 import tempfile
 from urllib.parse import urlsplit
 from airport_pages import build_airports
+from weather_store import publish
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -76,6 +77,7 @@ def build(root=ROOT):
             raise ValueError("Unresolved template placeholder in web/index.html")
         index.write_text(page, encoding="utf-8")
         if tool['id'] == 'flightweather' and tool['source'] == 'https://github.com/jsdyer/flightweather':
+            publish(stage/'data')
             build_airports(root, stage)
         (stage / ".nojekyll").touch()
         if output.exists():

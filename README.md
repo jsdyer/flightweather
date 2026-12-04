@@ -3,8 +3,7 @@
 Keep airport forecasts on the record, then compare them with later METAR/SPECI observations. An independent static CoolCode tool using NOAA/NWS Aviation Weather Center reports. No account or API key required.
 
 <!-- coolcode:guide -->
-Choose an airport and a dated capture, then select a TAF edition. **Saved before observation** shows only outcomes that occurred after this tool had saved that forecast. A new collection can have no such outcomes yet; hourly captures grow the record. **Issued before observation (reconstructed)** can inspect earlier observations but is explicitly labelled retrospective. TEMPO and PROB alternatives stay separate, and BECMG transitions are excluded from deterministic pairing until the next FM period. Save receipt JSON to keep a portable copy.
-The airport-code directory adds a separately dated Canadian OurAirports snapshot. Search an IATA code such as YFB, an ICAO code such as CYFB, or a community name. The catalogue includes airfields, heliports and closed facilities, and its scheduled-service flag is not a live flight schedule.
+Try YDF for Deer Lake, Halifax or Iqaluit. Search by city, province, IATA or ICAO code. Choose an airport to see its latest report. When enough history exists, use Show the latest forecast with a later observation to compare the prediction against what followed. Strange Skies searches occurrence reports mentioning the code. Terminal Pulse searches annual passenger traffic. The airport directory includes many more facilities without saved weather.
 <!-- /coolcode:guide -->
 
 ## Refresh airport codes
@@ -13,7 +12,11 @@ Run `python3 scripts/refresh_airports.py` to retrieve the public OurAirports CSV
 
 ## Use it
 
-Open [Flight Weather](https://coolcode.ca/flightweather/). The initial collection covers Vancouver (CYVR), Halifax (CYHZ), Victoria (CYYJ) and Abbotsford (CYXX). Search by code/city and switch airport without another API request. The latest retained observation, original raw METAR/SPECI, forecast validity periods and original TAF are visible. Wind speed and numeric ceiling charts keep missing values as gaps. Exact observations and forecast values are also in the comparison table and CSV.
+Open [Flight Weather](https://coolcode.ca/flightweather/). The watchlist covers 32 airports in all ten provinces and three territories. Try [Deer Lake](https://coolcode.ca/flightweather/?airport=CYDF#workspace), [Sydney](https://coolcode.ca/flightweather/?airport=CYQY#workspace) or [Iqaluit](https://coolcode.ca/flightweather/?airport=CYFB#workspace). Airport links select the latest published capture. The airport-code directory uses a separate OurAirports snapshot and links monitored entries back to their saved weather.
+
+The page loads one airport at a time from CoolCode. Follow the airport's Strange Skies link to search all years for its ICAO code, or Terminal Pulse to explore annual passenger records. Check the place and year in each result. A code can appear in a report about a different location. A weather comparison cannot establish what caused an incident.
+
+The latest retained observation, original raw METAR/SPECI, forecast validity periods and original TAF are visible. Wind speed and numeric ceiling charts keep missing values as gaps. Exact observations and forecast values are also in the comparison table and CSV.
 
 The first capture includes a 24-hour METAR/SPECI backfill and the current TAF for each airport. It does **not** pretend those forecasts were collected before the backfilled observations. Leave the hourly collector running and future observations become eligible for the default comparison. Reconstructed mode is useful for reading the forecast and observed reports together immediately, but is not a pre-captured forecast experiment.
 
@@ -24,21 +27,21 @@ This is a weather evidence explorer, not an operational aviation briefing or fli
 Edit [`web/config.json`](web/config.json). Add an airport to the `airports` array, for example:
 
 ```json
-{"icao":"CYYZ","label":"Toronto","region":"Ontario"}
+{"icao":"CYHM","label":"Hamilton","region":"Ontario"}
 ```
 
-Every airport requires a unique four-letter uppercase ICAO code and a label; `region` is optional. The UI provides an entry builder under **Add another airport**. Any reporting airport supported by AWC can be added; non-reporting codes or airports without TAFs show explicit gaps. Counts and selectors derive from the record, not four hard-coded defaults. Archived reports from a removed airport are retained until the rolling history expires.
+Every airport requires a unique four-letter uppercase ICAO code and a label; `region` is optional. The UI provides an entry builder under **Add another airport**. Any reporting airport supported by AWC can be added; non-reporting codes or airports without TAFs show explicit gaps. Counts and selectors derive from the record. Archived reports from a removed airport are retained until the rolling history expires.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `airports` | Four Canadian airports | Airport watchlist; 1–40 airports per collection |
+| `airports` | 32 Canadian airports | Airport watchlist; 1–40 airports per collection |
 | `defaultAirport` | `CYVR` | Initially selected airport, falling back to an available airport |
 | `observationHours` | `24` | METAR/SPECI lookback per collection; 1–48 hours |
 | `historyDays` | `90` | Rolling report/capture window; 2–365 days |
 | `requestDelaySeconds` | `1` | Pause after each source request; 1–30 seconds |
 | `maxAirports` | `40` | Can lower the safety limit; cannot raise it above 40 |
 
-A push changing the config, collector or refresh workflow starts **Flight Weather · Refresh reports**. You can also run it manually in GitHub Actions. Successful refreshes commit `web/data/ledger.json`, then **Flight Weather · Check and publish** tests and deploys the updated site. Ordinary UI/documentation pushes rebuild the existing snapshot without a fresh source fetch. To collect locally:
+A push changing the config, collector or refresh workflow starts **Flight Weather · Refresh reports**. You can also run it manually in GitHub Actions. Successful refreshes commit the station files and capture index in `web/data/history/`, then **Flight Weather · Check and publish** tests and deploys the updated site. Ordinary UI/documentation pushes rebuild the existing snapshot without a fresh source fetch. To collect locally:
 
 ```sh
 python3 scripts/refresh.py
@@ -48,6 +51,8 @@ python3 scripts/build.py
 ```
 
 The workflow schedule is `17 * * * *` (hourly, UTC). Edit `.github/workflows/refresh.yml` to change cadence. GitHub schedules can be delayed or disabled after inactivity; the UI flags collections over four hours old. A failed fetch or malformed response leaves the last ledger untouched, and a failed refresh does not trigger deployment. A valid empty response is recorded as a coverage gap. A collection returning no observations anywhere fails conservatively.
+
+The first successful refresh migrates the original single ledger into a capture index and per-airport files after checking that the archive round trips. Older source checkouts still build. Published `data/ledger.json` retains the original full receipt contract. `data/status.json` provides retrieval time and counts for the catalogue and watchdog. The browser reads `data/picker.json` and a single `data/stations/ICAO.json` receipt. Its save button exports that station's history, or the original receipt when viewing an import. The separate all-airport download can exceed the 30 MB browser import limit. Use individual receipts for portable browser comparisons.
 
 The public file retains a rolling window; commits in Git preserve older file versions unless repository history is rewritten. Download receipt JSON for an independent copy. **Import receipt JSON** restores a supported collection in this tab only; reload to return to the published record. Current configuration does not invalidate earlier receipts.
 
@@ -69,13 +74,13 @@ The public file retains a rolling window; commits in Git preserve older file ver
 - METAR: `/api/data/metar?ids=CYVR&format=json&hours=24`
 - TAF: `/api/data/taf?ids=CYVR&format=json` (there is no `hours` query parameter for TAF)
 
-AWC expressly does not permit browser cross-origin API access. GitHub's collector makes bounded server-side HTTPS requests with an identifying User-Agent, and the public page reads only its own saved files. One METAR and one TAF request per configured airport, with pauses, is well below the published 100-request/minute limit. Responses at the 400-record ceiling are rejected rather than silently represented as complete. No private proxy or API key is needed.
+AWC expressly does not permit browser cross-origin API access. GitHub's collector makes bounded server-side HTTPS requests with an identifying User-Agent, and the public page reads only its own saved files. A normal 32-airport collection makes eight observation requests and one forecast request with pauses. Batches at the 400-record ceiling split into smaller groups. An individual station at the limit fails the collection. Temporary transport and server errors receive up to two delayed retries. No private proxy or API key is needed.
 
 NOAA/NWS remains the report source; this is an independent presentation, not an official NOAA service. Follow the source's current usage guidance. Original source requests and capture-level returned counts are retained in the receipt. Terms/guidance reviewed 2026-11-23.
 
 ## Privacy and hosting
 
-Airport search, comparison choices, configuration entry building and imported files remain in tab memory. No browser query is sent to AWC. Following an official report link opens that external service. The shared CoolCode counter records aggregate opens, not airport searches or imported reports. There is no persistent local storage and no frontend secret.
+Search text, configuration entries and imported files stay in tab memory. Selecting a published airport puts its code in the page URL and loads its file from CoolCode. The browser does not query AWC automatically. Following a related link can include a public airport code, place or province. The shared CoolCode counter records aggregate opens, not airport searches or imported reports. There is no persistent local storage and no frontend secret.
 
 Source is in `web/`, collection in `scripts/refresh.py`, pure comparison logic in `web/model.mjs`. The offline build publishes only `dist/` to GitHub Pages at `/flightweather/`. Do not add a CNAME. Tests cover no-lookahead pairing, conditional and BECMG handling, missing values, import validation, expandable configuration and source/capture retention. Browser smoke tests in CI check the actual app at a project subpath and on mobile.
 

@@ -2,6 +2,8 @@
 """Retain AWC reports. A failed fetch/validation leaves the ledger untouched."""
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+from weather_store import load, save
+from urllib.error import HTTPError, URLError
 import hashlib, json, re, time
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
@@ -36,7 +38,10 @@ def fetch(kind,ids,hours=None):
     validate(rows,kind,ids)
     return rows,url
 
+class Truncated(ValueError): pass
+
 def validate(rows,kind,ids):
+    if isinstance(rows,list) and len(rows)>=400: raise Truncated('Potentially truncated API response.')
     if not isinstance(rows,list) or len(rows)>=400: raise ValueError('Unexpected or potentially truncated API response.')
     for row in rows:
         if not isinstance(row,dict) or row.get('icaoId') not in ids: raise ValueError('Unexpected airport in API response.')
@@ -71,18 +76,37 @@ def merge(old,observations,forecasts,cfg,now,requests):
     out['captures'].append({'at':now,'airports':[a['icao'] for a in cfg['airports']],'metars':len(observations),'tafs':len(forecasts),'requests':requests,'coverage':[{'icao':a['icao'],'metars':sum(r['icaoId']==a['icao'] for r in observations),'tafs':sum(r['icaoId']==a['icao'] for r in forecasts)} for a in cfg['airports']]})
     return out
 
+def collect(cfg):
+    ids=[a['icao'] for a in cfg['airports']]
+    requests=[]
+    def batch(kind,codes):
+        for attempt in range(3):
+            try:
+                time.sleep(cfg['requestDelaySeconds'])
+                rows,url=fetch(kind,codes,cfg['observationHours'] if kind=='metar' else None)
+                requests.append(url)
+                return rows
+            except Truncated:
+                if len(codes)==1: raise
+                mid=len(codes)//2
+                return batch(kind,codes[:mid])+batch(kind,codes[mid:])
+            except (URLError,TimeoutError) as error:
+                if isinstance(error,HTTPError) and error.code not in (500,502,503,504): raise
+                if attempt==2: raise
+                time.sleep(2**(attempt+1))
+    observations=[]
+    for i in range(0,len(ids),4):
+        observations.extend(batch('metar',ids[i:i+4]))
+    forecasts=batch('taf',ids)
+    if not observations: raise ValueError('No observations returned for any configured airport, preserving last capture.')
+    return observations,forecasts,requests
+
 def main():
     cfg=config(json.loads((ROOT/'web/config.json').read_text()))
-    rows=[];forecasts=[];requests=[]
-    for airport in cfg['airports']:
-        got,url=fetch('metar',[airport['icao']],cfg['observationHours']);rows.extend(got);requests.append(url)
-        time.sleep(cfg['requestDelaySeconds'])
-        got,url=fetch('taf',[airport['icao']]);forecasts.extend(got);requests.append(url)
-        time.sleep(cfg['requestDelaySeconds'])
-    if not rows: raise ValueError('No observations returned for any configured airport; preserving last capture.')
-    path=ROOT/'web/data/ledger.json';path.parent.mkdir(parents=True,exist_ok=True)
-    old=json.loads(path.read_text()) if path.exists() else {}
+    path=ROOT/'web/data'
+    old=load(path)
+    rows,forecasts,requests=collect(cfg)
     data=merge(old,rows,forecasts,cfg,stamp(),requests)
-    tmp=path.with_suffix('.tmp');tmp.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n');tmp.replace(path)
+    save(path,data)
     print(f"Retained {len(data['observations'])} METAR/SPECI reports and {len(data['forecasts'])} TAF editions across {len(data['airports'])} airports. Captured {data['retrievedAt']}.")
 if __name__=='__main__': main()
