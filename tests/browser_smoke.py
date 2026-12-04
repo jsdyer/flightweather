@@ -38,7 +38,14 @@ def main():
                 assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('/ledger.json'))")
                 assert 'strangeskies/#q='+default['icao'] in page.locator('#nearby-links a[href*=strangeskies]').get_attribute('href')
                 assert page.locator('#nearby-links a[href*=terminalpulse]').count()==1
-                if page.locator('#matched').is_visible():
+                has_pair=page.evaluate('''async () => {
+                    const {compare}=await import('./model.mjs');
+                    const code=document.querySelector('.airport-button[aria-pressed=true]').dataset.code;
+                    const d=await (await fetch('./data/stations/'+code+'.json')).json();
+                    return d.forecasts.some(f=>compare(f,d.observations).some(p=>p.forecast));
+                }''')
+                assert page.locator('#matched').is_visible()==has_pair
+                if has_pair:
                     page.locator('#matched').click()
                     assert not page.locator('#csv').is_disabled()
                 coverage = page.get_by_text("Airport coverage and capture time", exact=True)
