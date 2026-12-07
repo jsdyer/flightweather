@@ -1,3 +1,4 @@
+import {measures,display,rank,weatherText,describe,forecastFor,dayReports,segments} from './conditions.mjs';
 import {seconds,number,visibility,ceiling,groupsAt,available,compare,airportRecords,validateLedger,csv} from './model.mjs';
 const $=id=>document.getElementById(id),fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 let ledger,view,airport='CYVR',edition=null,pairs=[],captureAt;
@@ -37,6 +38,7 @@ function selectCapture(){
   $('observation-count').textContent=num(imported?totals.observations.length:totals.observations);
   $('retrieved').textContent=time(captureAt);
   renderAirports();
+  renderBoard();
   return choose(airport,false);
 }
 function renderAirports(){
@@ -117,6 +119,7 @@ function related(code){
   add('Weather Archive · station history','https://coolcode.ca/weatherarchive/');
 }
 function renderAirport(){const a=view.airports.find(a=>a.icao===airport);if(!a)return;const records=airportRecords(view,airport),latest=records.observations[0];$('airport-name').textContent=a.label;$('airport-region').textContent=`${a.icao} · ${a.region||'AIRPORT'}`;$('official').href='https://aviationweather.gov/data/metar/?id='+encodeURIComponent(airport);const cap=ledger.captures.find(c=>c.at===captureAt)?.coverage?.find(c=>c.icao===airport);$('airport-note').textContent=latest?`Latest retained observation ${time(latest.obsTime)} UTC · ${latest.metarType||'METAR'}${seconds(captureAt)-latest.obsTime>10800?' · over 3 hours before this capture':''}${cap&&cap.metars===0?' · no reports returned in this collection':''}`:'No observation retained for this airport.';$('wind').textContent=wind(latest);$('visibility').textContent=vis(latest);$('ceiling').textContent=ceil(latest);$('raw-observation').textContent=latest?.rawOb||'No raw observation available.';$('forecast').replaceChildren();for(const f of records.forecasts)option($('forecast'),f.id,time(f.issueTime)+' UTC'+(/\bAMD\b/.test(f.rawTAF)?' · amended':''));$('forecast').disabled=!records.forecasts.length;if(!records.forecasts.length)option($('forecast'),'','No TAF retained');edition=records.forecasts[0]||null;
+  renderDay(records);
   const matched=records.forecasts.find(f=>compare(f,records.observations).some(p=>p.forecast));
   const jump=$('matched');
   jump.hidden=!matched;
@@ -139,11 +142,126 @@ $('airport-search').onkeydown=e=>{
 };
 $('capture').onchange=()=>{ $('airport-search').value='';selectCapture(); };
 $('forecast').onchange=()=>{edition=view.forecasts.find(f=>f.id===$('forecast').value)||null;renderForecast();};$('mode').onchange=()=>view&&renderComparison();$('metric').onchange=()=>view&&drawChart();$('save').onclick=()=>ledger&&download('flight-weather-'+airport+'-receipt.json',JSON.stringify(ledger),'application/json');$('csv').onclick=()=>download('flight-weather-'+airport+'.csv',csv([['airport','TAF_issue_UTC','TAF_first_captured_UTC','observation_UTC','captured_before_observation','wind_forecast_kt','wind_observed_kt','wind_difference_kt','visibility_forecast_SM','visibility_observed_SM','ceiling_forecast_ft_AGL','ceiling_observed_ft_AGL','conditional_groups','pairing_note'],...pairs.map(p=>[airport,edition.issueTime,edition.firstCapturedAt,new Date(p.observation.obsTime*1000).toISOString(),p.prospective,p.forecast?.wspd,p.observation.wspd,p.windDifference,vis(p.forecast),vis(p.observation),ceil(p.forecast),ceil(p.observation),p.conditional.map(g=>g.fcstChange+(g.probability||'')).join('; '),p.reason||''])]),'text/csv');$('import').onchange=async()=>{const file=$('import').files[0];if(!file)return;try{if(file.size>30_000_000)throw Error('Import limit is 30 MB.');const parsed=validateLedger(JSON.parse(await file.text()));imported=parsed;await start();}catch(e){message('Could not import: '+e.message+' The current record is unchanged.');}finally{$('import').value='';}};$('make-config').onclick=()=>{const code=$('new-icao').value.trim().toUpperCase(),label=$('new-label').value.trim();$('config-entry').textContent=/^[A-Z]{4}$/.test(code)&&label?JSON.stringify({icao:code,label,region:''},null,2):'Enter a four-letter ICAO code and an airport label.';};
+
+function renderBoard(){
+  const visible=!imported && captureAt===catalogue.retrievedAt && !!catalogue.latestReports;
+  $('across-canada').hidden=!visible;
+  $('board-link').parentElement.hidden=!visible;
+  if(!visible)return;
+  const rows=rank(options,catalogue.latestReports,seconds(captureAt),$('rank').value);
+  const more=$('more-airports'), expanded=more.getAttribute('aria-expanded')==='true';
+  const age=(Date.now()/1000-seconds(captureAt))/3600;
+  $('board-note').textContent='Collected '+time(captureAt)+' UTC'+(age>4?' · over '+Math.floor(age)+' hours old':'')+
+    '. '+rows.length+' of '+options.length+' airports have a reading within three hours. Select an airport for its day in detail.';
+  $('leaders').replaceChildren(...rows.slice(0,expanded?rows.length:3).map(({a,report,value,key})=>{
+    const b=el('button',undefined,'leader');
+    b.append(el('span',a.label+' · '+(a.iata||a.icao)),el('strong',display(value,key)),
+      el('small',time(report.obsTime)+' UTC'+(weatherText(report.wxString)?' · '+weatherText(report.wxString):'')));
+    b.onclick=()=>{
+      $('day-metric').value=key;
+      $('airport-search').value='';renderAirports();choose(a.icao,true);
+    };
+    return b;
+  }));
+  more.hidden=rows.length<=3;
+  more.textContent=expanded?'Show first three':'Show all '+rows.length+' readings';
+}
+$('rank').onchange=renderBoard;
+$('more-airports').onclick=()=>{
+  const b=$('more-airports');
+  b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true'));
+  renderBoard();
+  if(b.getAttribute('aria-expanded')==='false')$('rank').focus();
+  else $('leaders').children[3]?.focus();
+};
+for(const [key,m] of Object.entries(measures))option($('day-metric'),key,m.label+' · '+m.unit);
+function renderDay(records){
+  const at=seconds(captureAt), rows=dayReports(records.observations,at);
+  $('day').hidden=!rows.length;
+  if(!rows.length)return;
+  const picker=$('day-report');
+  picker.replaceChildren();
+  rows.forEach((r,i)=>option(picker,i,time(r.obsTime).replace(/, \d{4},/, '')+' · '+(r.metarType||'Report')+' ('+(i+1)+'/'+rows.length+')'));
+  picker.value=String(rows.indexOf(records.observations.find(r=>rows.includes(r))));
+  function show(i){
+    const row=rows[i], key=$('day-metric').value;
+    picker.value=String(i);
+    $('earlier').disabled=i===0;
+    $('later').disabled=i===rows.length-1;
+    $('reading-time').textContent=time(row.obsTime)+' UTC · '+display(measures[key].read(row),key);
+    $('plain').textContent=describe(row);
+    $('day-raw').textContent=row.rawOb;
+    const match=forecastFor(row,records.forecasts);
+    $('open-edition').hidden=!match;
+    let text='No forecast covering this time was saved before this report.';
+    if(match){
+      const {f,pair}=match;
+      text='Latest matching forecast, issued '+time(f.issueTime)+' UTC and saved before this observation. ';
+      if(pair.windDifference!==null){
+        const delta=pair.windDifference;
+        text+='It expected '+display(measures.wind.read(pair.forecast),'wind')+' wind ('+pair.forecast.wspd+' kt). The observed speed was '+pair.observation.wspd+' kt, '+
+          (delta===0?'the same speed':Math.abs(delta)+' '+(Math.abs(delta)===1?'knot':'knots')+(delta>0?' higher':' lower'))+'.';
+      }else text+='There is no single comparable wind speed.';
+      if(pair.conditional.length)text+=' This time overlaps '+pair.conditional.map(g=>g.fcstChange).join(', ')+' conditions. See the full forecast for alternatives or changes.';
+      $('open-edition').onclick=()=>{
+        edition=f;$('forecast').value=f.id;$('mode').value='prospective';renderForecast();
+        $('forecast').focus();
+      };
+    }
+    $('prediction').textContent=text;
+    plotDay(rows,at,key,row,show);
+  }
+  picker.onchange=()=>show(+picker.value);
+  $('day-metric').onchange=()=>show(+picker.value);
+  $('earlier').onclick=()=>show(+picker.value-1);
+  $('later').onclick=()=>show(+picker.value+1);
+  show(+picker.value);
+}
+function plotDay(rows,at,key,selected,show){
+  const parent=$('day-chart'), read=measures[key].read;
+  parent.replaceChildren();
+  const valid=rows.filter(r=>read(r)!==null), values=valid.map(read);
+  if(!values.length){$('day-range').textContent='No comparable readings for this measure. Try another or browse individual reports.';return;}
+  const low=Math.min(...values), high=Math.max(...values);
+  $('day-range').textContent=time(at-86400)+' to '+time(at)+' UTC. '+values.length+' of '+rows.length+' reports with a value · Low '+display(low,key)+' · High '+display(high,key);
+  const width=parent.clientWidth||320, height=205;
+  const svg=svgEl('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':measures[key].label+' across 24 hours. Use the observation selector for each reading.'});
+  const start=at-86400, x=t=>50+(t-start)/86400*(width-65), y=v=>low===high?85:155-(v-low)/(high-low)*135;
+  for(const v of new Set([low,high])){
+    svg.append(svgEl('line',{x1:50,y1:y(v),x2:width-15,y2:y(v),stroke:'#bccddd'}),
+      svgEl('text',{x:44,y:y(v)+4,'text-anchor':'end'},display(v,key).split(' ')[0]));
+  }
+  for(const h of [0,12,24]){
+    const t=start+h*3600;
+    svg.append(svgEl('text',{x:x(t),y:185,'text-anchor':h===0?'start':h===24?'end':'middle'},h===0?'Start':h===24?'End':short(t).slice(-5)+' UTC'));
+  }
+  for(const [a,b] of segments(rows,key))svg.append(svgEl('line',{x1:x(a.obsTime),y1:y(read(a)),x2:x(b.obsTime),y2:y(read(b)),stroke:'#1f5c99','stroke-width':2}));
+  for(const r of valid){
+    const active=r===selected;
+    const dot=svgEl('circle',{cx:x(r.obsTime),cy:y(read(r)),r:active?6:4,fill:active?'white':'#164f80',stroke:active?'#a93e14':'white','stroke-width':active?3:1});
+    dot.append(svgEl('title',{},time(r.obsTime)+' UTC · '+display(read(r),key)));
+    svg.append(dot);
+  }
+  svg.onclick=e=>{
+    const box=svg.getBoundingClientRect(),px=(e.clientX-box.left)*width/box.width,py=(e.clientY-box.top)*height/box.height;
+    const distance=r=>Math.hypot(px-x(r.obsTime),py-y(read(r)));
+    const nearest=valid.reduce((a,b)=>distance(a)<=distance(b)?a:b);
+    show(rows.indexOf(nearest));
+  };
+  parent.append(svg);
+}
+let dayWidth=0;
+new ResizeObserver(([entry])=>{
+  const width=entry.contentRect.width;
+  if(width>0&&width!==dayWidth){dayWidth=width;$('day-metric').onchange?.();}
+}).observe($('day-chart'));
+
 try{
   const [config,index]=await Promise.all([read('./config.json'),read('./data/picker.json')]);
   catalogue=index;
   const requested=new URL(location.href).searchParams.get('airport')?.toUpperCase();
   airport=index.airports.find(a=>a.icao===requested||a.iata===requested)?.icao||config.defaultAirport;
   await start();
+  if(location.hash==='#across-canada')$('across-canada').scrollIntoView();
   if(location.hash==='#workspace'&&view)$('airport-name').scrollIntoView({block:'start'});
 }catch(e){message(e.message);}

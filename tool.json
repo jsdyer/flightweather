@@ -1,7 +1,7 @@
 {
   "id": "flightweather",
   "title": "Flight Weather",
-  "description": "Compare airport forecasts with later observations across all Canadian provinces and territories. Search by city or airport code and explore related aviation reports.",
+  "description": "Compare wind, gusts, temperature, visibility and cloud ceilings at Canadian airports. Step through a day of reports and see how conditions compared with the forecast.",
   "category": "field-kit",
   "tags": [
     "aviation",
@@ -19,7 +19,12 @@
     "Iqaluit",
     "Deer Lake",
     "Sydney",
-    "Strange Skies"
+    "Strange Skies",
+    "airport weather",
+    "wind gusts",
+    "visibility",
+    "cloud ceiling",
+    "temperature"
   ],
   "icon": "plane",
   "url": "/flightweather/",

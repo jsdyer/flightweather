@@ -42,6 +42,22 @@ def metadata(root=ROOT):
     return tool
 
 
+def add_board(data):
+    # Keep the same first row for simultaneous reports as airportRecords in the viewer.
+    ledger = json.loads((data / "ledger.json").read_text())
+    picker = data / "picker.json"
+    index = json.loads(picker.read_text())
+    latest = {}
+    for row in ledger["observations"]:
+        code = row["icaoId"]
+        if "obsTime" in row and (code not in latest or row["obsTime"] > latest[code]["obsTime"]):
+            latest[code] = {key: row[key] for key in
+                ("obsTime", "temp", "wspd", "wgst", "visib", "clouds", "vertVis", "wxString")
+                if key in row}
+    index["latestReports"] = latest
+    picker.write_text(json.dumps(index, separators=(",", ":")) + "\n")
+
+
 def build(root=ROOT):
     tool = metadata(root)
     output = root / "dist"
@@ -78,6 +94,7 @@ def build(root=ROOT):
         index.write_text(page, encoding="utf-8")
         if tool['id'] == 'flightweather' and tool['source'] == 'https://github.com/jsdyer/flightweather':
             publish(stage/'data')
+            add_board(stage/'data')
             build_airports(root, stage)
         (stage / ".nojekyll").touch()
         if output.exists():

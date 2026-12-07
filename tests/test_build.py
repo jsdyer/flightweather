@@ -30,7 +30,7 @@ class BuildTests(unittest.TestCase):
         self.assertIn('&lt;img', page)
         self.assertNotIn('<img', page)
         self.assertNotIn('{{', page)
-        self.assertIn('href="./style.css"', page)
+        self.assertRegex(page, r'href="\./style\.css(?:\?v=[a-z0-9]+)?"')
         self.assertFalse((self.root / "dist/private.txt").exists())
         self.assertTrue((self.root / "dist/.nojekyll").exists())
 
@@ -47,6 +47,16 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual('/assets/tool-metrics.js' in page, enabled)
                 self.assertEqual(f'https://coolcode.ca/report/?tool={slug}' in page, enabled)
                 self.assertNotIn("{{", page)
+
+    def test_national_board_matches_station_and_stays_compact(self):
+        build(self.root)
+        data = self.root / "dist/data"
+        index = json.loads((data / "picker.json").read_text())
+        for code, latest in index["latestReports"].items():
+            station = json.loads((data / "stations" / (code + ".json")).read_text())
+            report = max(station["observations"], key=lambda r: r["obsTime"])
+            self.assertEqual(latest, {k: report[k] for k in latest})
+            self.assertNotIn("rawOb", latest)
 
     def test_url_matches_tool_id(self):
         self.edit(url="/different/")

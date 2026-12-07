@@ -29,3 +29,30 @@
 #matched[hidden] {display:none}
 #airport-name {scroll-margin-top:3rem}
 #comparison-title {scroll-margin-top:3rem}
+
+.board,#day{padding:clamp(16px,2vw,28px);background:#fff;border:1px solid var(--line);border-top:4px solid #246c84;border-radius:10px;margin:1rem 0 1.4rem;scroll-margin-top:4rem}
+.board-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem}
+.board-head label{width:min(100%,22rem)}
+.board h2,#day h3{font:400 clamp(1.55rem,3vw,2.1rem)/1.15 Georgia,serif;margin:.25rem 0 .6rem}
+#leaders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.leader{display:grid;gap:.12rem;text-align:left;background:#123650;color:#fff;padding:.85rem 1rem;overflow-wrap:anywhere;align-content:start}
+.leader strong{color:#ffce75;font:650 1.65rem/1.2 system-ui}
+.leader small{color:#e2eff7;font-weight:400}
+#more-airports{margin-top:.75rem}
+.board details,#day details{margin-top:.9rem}
+.board summary,#day summary{cursor:pointer;color:var(--blue)}
+#day-chart svg{display:block;width:100%;cursor:pointer;background:#f3f8fc;border-radius:.45rem}
+#day-chart text{font:12px system-ui;fill:var(--ink)}
+.steps{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.5rem;align-items:center}
+#reading{border-left:4px solid #ac4918;padding:.5rem 1rem;background:#fff7eb;margin:1rem 0}
+#reading p{margin:.4rem 0}
+#day select,.board select{max-width:100%;min-width:0}
+#forecast{scroll-margin-top:5rem}
+@media(max-width:690px){
+ #leaders{grid-template-columns:1fr}
+ .leader{grid-template-columns:1fr auto;align-items:center}
+ .leader strong{font-size:1.15rem}
+ .leader small{grid-column:1/-1}
+ .steps{grid-template-columns:1fr 1fr}
+ .steps select{grid-row:1;grid-column:1/-1}
+}

@@ -38,6 +38,20 @@ def main():
                 assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('/ledger.json'))")
                 assert 'strangeskies/#q='+default['icao'] in page.locator('#nearby-links a[href*=strangeskies]').get_attribute('href')
                 assert page.locator('#nearby-links a[href*=terminalpulse]').count()==1
+                expect(page.locator("#across-canada")).to_be_visible()
+                page.locator("#rank").select_option("cold")
+                if page.locator("#more-airports").is_visible():
+                    page.locator("#more-airports").click()
+                    assert page.locator(".leader").count() > 3
+                    page.locator("#more-airports").click()
+                if page.locator("#day").is_visible():
+                    page.locator("#day-metric").select_option("temperature")
+                    if page.locator("#earlier").is_enabled():
+                        latest = page.locator("#day-report").input_value()
+                        page.locator("#earlier").click()
+                        assert int(page.locator("#day-report").input_value()) == int(latest)-1
+                        page.locator("#later").click()
+                    assert page.locator("#day-raw").text_content()
                 has_pair=page.evaluate('''async () => {
                     const {compare}=await import('./model.mjs');
                     const code=document.querySelector('.airport-button[aria-pressed=true]').dataset.code;
@@ -110,6 +124,7 @@ def main():
                     assert json.loads(saved.read_text())['airports'][0]['icao']=='CYUL'
                     page.locator('#import').set_input_files(dict(name='saved.json',mimeType='application/json',buffer=saved.read_bytes()))
                     expect(page.locator('#status')).to_contain_text('Imported receipt')
+                    expect(page.locator('#across-canada')).to_be_hidden()
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: airport selection, captured/reconstructed modes, configurable expansion, safe text, mobile layout")

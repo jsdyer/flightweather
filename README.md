@@ -3,7 +3,7 @@
 Keep airport forecasts on the record, then compare them with later METAR/SPECI observations. An independent static CoolCode tool using NOAA/NWS Aviation Weather Center reports. No account or API key required.
 
 <!-- coolcode:guide -->
-Try YDF for Deer Lake, Halifax or Iqaluit. Search by city, province, IATA or ICAO code. Choose an airport to see its latest report. When enough history exists, use Show the latest forecast with a later observation to compare the prediction against what followed. Strange Skies searches occurrence reports mentioning the code. Terminal Pulse searches annual passenger traffic. The airport directory includes many more facilities without saved weather.
+Try the strongest winds or the coldest airport, then select a place to see its last 24 hours. Pick a dot to read the weather in everyday units and check the forecast saved before that report. Search by place, province or airport code. The separate airport directory includes facilities without saved weather.
 <!-- /coolcode:guide -->
 
 ## Refresh airport codes
@@ -14,7 +14,13 @@ Run `python3 scripts/refresh_airports.py` to retrieve the public OurAirports CSV
 
 Open [Flight Weather](https://coolcode.ca/flightweather/). The watchlist covers 32 airports in all ten provinces and three territories. Try [Deer Lake](https://coolcode.ca/flightweather/?airport=CYDF#workspace), [Sydney](https://coolcode.ca/flightweather/?airport=CYQY#workspace) or [Iqaluit](https://coolcode.ca/flightweather/?airport=CYFB#workspace). Airport links select the latest published capture. The airport-code directory uses a separate OurAirports snapshot and links monitored entries back to their saved weather.
 
-The page loads one airport at a time from CoolCode. Follow the airport's Strange Skies link to search all years for its ICAO code, or Terminal Pulse to explore annual passenger records. Check the place and year in each result. A code can appear in a report about a different location. A weather comparison cannot establish what caused an incident.
+[Compare airports across Canada](https://coolcode.ca/flightweather/#across-canada) ranks the latest observation for each monitored airport within three hours of collection. Each card shows its own report time. Rankings cover snapshots, exclude missing values and visibility lower bounds, and use unrounded values with alphabetical ties. A gust ranking cannot establish a daily maximum. The small airport index contains just the comparison fields for these observations. Earlier captures and imported receipts hide the national list.
+
+The day chart ends at the selected capture, even when the airport has no recent readings. Choose wind, gusts, temperature, exact visibility or numeric ceiling including vertical visibility. Lines break at missing readings, duplicate times and gaps over 90 minutes. Choose a dot, use the time menu or step between reports, including corrections. The summary converts knots to km/h and statute miles to km and translates common weather codes using the [AWC report guide](https://aviationweather.gov/help/data/). The original report remains available.
+
+Each observation links to the most recently issued eligible forecast already captured before the observation, including overlapping conditional or changing periods. The wind comparison uses the prevailing speed only when available. Open that edition for all its observations and the original wording.
+
+The page loads one airport history at a time from CoolCode. Follow the airport's Strange Skies link to search all years for its ICAO code, or Terminal Pulse to explore annual passenger records. Check the place and year in each result. A code can appear in a report about a different location. A weather comparison cannot establish what caused an incident.
 
 The latest retained observation, original raw METAR/SPECI, forecast validity periods and original TAF are visible. Wind speed and numeric ceiling charts keep missing values as gaps. Exact observations and forecast values are also in the comparison table and CSV.
 
