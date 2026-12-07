@@ -92,7 +92,13 @@ def collect(cfg):
                 return batch(kind,codes[:mid])+batch(kind,codes[mid:])
             except (URLError,TimeoutError) as error:
                 if isinstance(error,HTTPError) and error.code not in (500,502,503,504): raise
-                if attempt==2: raise
+                if attempt==2:
+                    # A large response can fail at the gateway even when smaller
+                    # groups work. Keep every airport mandatory on both branches.
+                    if not isinstance(error, HTTPError) or error.code not in (502,504) or len(codes)<2:
+                        raise
+                    mid=len(codes)//2
+                    return batch(kind,codes[:mid])+batch(kind,codes[mid:])
                 time.sleep(2**(attempt+1))
     observations=[]
     for i in range(0,len(ids),4):

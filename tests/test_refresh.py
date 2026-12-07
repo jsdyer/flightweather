@@ -25,3 +25,23 @@ class RefreshTests(unittest.TestCase):
   out=merge(old,[],[],self.cfg,'2026-11-23T10:00:00Z',[])
   self.assertEqual(len(out['airports']),2)
 if __name__=='__main__':unittest.main()
+
+class GatewayTests(unittest.TestCase):
+ def test_split_only_failed_groups_and_require_both_halves(self):
+  from unittest.mock import patch
+  from urllib.error import HTTPError
+  from refresh import collect
+  cfg={'airports':[{'icao':s} for s in ('CYVR','CYHZ')],'requestDelaySeconds':1,'observationHours':24}
+  def fail(kind,ids,hours):
+   if len(ids)>1: raise HTTPError('',502,'gateway',{},None)
+   return [ids[0]],kind+ids[0]
+  with patch('refresh.time.sleep'),patch('refresh.fetch',side_effect=fail):
+   obs,taf,urls=collect(cfg)
+   self.assertEqual(obs,taf)
+   self.assertEqual(obs,['CYVR','CYHZ'])
+   self.assertEqual(len(urls),4)
+  def partial(kind,ids,hours):
+   if ids==['CYHZ']: raise HTTPError('',504,'gateway',{},None)
+   return fail(kind,ids,hours)
+  with patch('refresh.time.sleep'),patch('refresh.fetch',side_effect=partial):
+   with self.assertRaises(HTTPError): collect(cfg)
