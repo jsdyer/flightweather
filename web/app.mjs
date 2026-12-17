@@ -1,3 +1,4 @@
+import {reportLinks} from './station-link.mjs';
 import {measures,display,rank,weatherText,describe,forecastFor,dayReports,segments} from './conditions.mjs';
 import {seconds,number,visibility,ceiling,groupsAt,available,compare,airportRecords,validateLedger,csv} from './model.mjs';
 const $=id=>document.getElementById(id),fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',year:'numeric',month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
@@ -70,6 +71,7 @@ function airportURL(code){
 }
 async function choose(code,focus){
   const token=++sequence;
+  resetDayLinks();
   airport=code;
   for(const b of $('airports').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.code===code));
   $('save').disabled=true;
@@ -109,7 +111,8 @@ function related(code){
   const a=catalogue?.airports.find(row=>row.icao===code);
   const list=$('nearby-links');list.replaceChildren();
   function add(text,url){const anchor=el('a',text);anchor.href=url;anchor.referrerPolicy='no-referrer';list.append(anchor);}
-  if(a&&!imported)add('Link to '+a.label+' weather',airportURL(code));
+  if(imported)return;
+  if(a)add('Link to '+a.label+' weather',airportURL(code));
   if(a?.directoryId)add('Airport codes and location','./airports/'+a.directoryId+'/');
   add('Strange Skies · occurrence reports'+(a?' mentioning '+code:''),'https://coolcode.ca/strangeskies/'+(a?'#q='+code+'&year=':''));
   const traffic={CYVR:'(YVR)',CYHZ:'(YHZ)',CYYC:'(YYC)',CYEG:'(YEG)',CYWG:'(YWG)',CYYZ:'(YYZ)',CYOW:'(YOW)',CYUL:'(YUL)',CYQB:'Jean Lesage',CYYT:"St John",CYTZ:'Toronto Billy Bishop',CYYJ:'Victoria International',CYXY:'Erik Nielsen'};
@@ -175,6 +178,34 @@ $('more-airports').onclick=()=>{
   else $('leaders').children[3]?.focus();
 };
 for(const [key,m] of Object.entries(measures))option($('day-metric'),key,m.label+' · '+m.unit);
+let stationIndex,linkVersion=0;
+function resetDayLinks(){
+  linkVersion++;
+  $('station-links').replaceChildren();
+  $('station-links').hidden=true;
+}
+async function showDayLinks(row){
+  resetDayLinks();
+  if(imported || row.icaoId!==airport || !catalogue.airports.some(a=>a.icao===airport))return;
+  const version=linkVersion;
+  try{
+    stationIndex??=fetch('/forecastreceipt/data/station-days.json',{
+      referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)
+    }).then(r=>{if(!r.ok)throw Error();return r.json();});
+    const links=reportLinks(await stationIndex,row.icaoId,row.obsTime);
+    if(!links || version!==linkVersion || imported)return;
+    const box=$('station-links');
+    function add(text,url){
+      const a=el('a',text);a.href=url;a.referrerPolicy='no-referrer';box.append(a);
+    }
+    box.append(el('strong',links.name+' · '+links.day+' local time'));
+    add('Check daily highs and lows in Weather Archive →',links.archive);
+    if(links.receipt)add('Check a temperature forecast in Forecast Receipt →',links.receipt);
+    box.append(el('small','ECCC station '+links.id+'. Daily records may take a few days to appear.'+
+      (links.receipt?' The forecast check uses a separate hourly reading nearest local noon.':'')));
+    box.hidden=false;
+  }catch{stationIndex=null;}
+}
 function renderDay(records){
   const at=seconds(captureAt), rows=dayReports(records.observations,at);
   $('day').hidden=!rows.length;
@@ -191,6 +222,7 @@ function renderDay(records){
     $('reading-time').textContent=time(row.obsTime)+' UTC · '+display(measures[key].read(row),key);
     $('plain').textContent=describe(row);
     $('day-raw').textContent=row.rawOb;
+    showDayLinks(row);
     const match=forecastFor(row,records.forecasts);
     $('open-edition').hidden=!match;
     let text='No forecast covering this time was saved before this report.';
@@ -260,8 +292,10 @@ try{
   const [config,index]=await Promise.all([read('./config.json'),read('./data/picker.json')]);
   catalogue=index;
   const requested=new URL(location.href).searchParams.get('airport')?.toUpperCase();
-  airport=index.airports.find(a=>a.icao===requested||a.iata===requested)?.icao||config.defaultAirport;
+  const match=requested && index.airports.find(a=>a.icao===requested||a.iata===requested);
+  airport=match?.icao||config.defaultAirport;
   await start();
+  if(requested && !match && view)message('The airport in this link has no saved reports here. Showing '+airport+' instead. Choose another airport above.');
   if(location.hash==='#across-canada')$('across-canada').scrollIntoView();
   if(location.hash==='#workspace'&&view)$('airport-name').scrollIntoView({block:'start'});
 }catch(e){message(e.message);}

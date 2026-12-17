@@ -56,3 +56,5 @@
  .steps{grid-template-columns:1fr 1fr}
  .steps select{grid-row:1;grid-column:1/-1}
 }
+
+#station-links:not([hidden]){display:grid;gap:.6rem;margin:1rem 0;padding:1rem;border:1px solid currentColor;border-radius:.6rem;overflow-wrap:anywhere}

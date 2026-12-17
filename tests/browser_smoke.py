@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import os
 import shutil
 import json
 import tempfile
@@ -29,10 +30,13 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
                 page = browser.new_page(viewport={"width": 1280, "height": 1000})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
+                page.route("**/forecastreceipt/data/station-days.json", lambda route: route.fulfill(json={
+                    "schema": 1, "stations": {"7025251": {"station":"montreal", "icao":"CYUL",
+                    "name":"Montréal", "zone":"America/Toronto", "days":{}}}}))
                 page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
                 expect(page.locator("#airport-name")).to_have_text(default["label"])
                 assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('/ledger.json'))")
@@ -119,12 +123,19 @@ def main():
                     expect(page.locator('#airport-region')).to_contain_text('CYUL')
                     page.set_viewport_size({'width':320,'height':820})
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    if page.locator('#day').is_visible():
+                        expect(page.locator('#station-links')).to_contain_text('7025251')
+                        expect(page.locator('#station-links a')).to_have_count(1)
                     with page.expect_download() as event: page.locator('#save').click()
                     saved=event.value.path()
                     assert json.loads(saved.read_text())['airports'][0]['icao']=='CYUL'
                     page.locator('#import').set_input_files(dict(name='saved.json',mimeType='application/json',buffer=saved.read_bytes()))
                     expect(page.locator('#status')).to_contain_text('Imported receipt')
                     expect(page.locator('#across-canada')).to_be_hidden()
+                    expect(page.locator('#station-links')).to_be_hidden()
+                    expect(page.locator('#nearby-links a')).to_have_count(0)
+                page.goto(tool_url+'?airport=ZZZZ#workspace')
+                expect(page.locator('#status')).to_contain_text('no saved reports')
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: airport selection, captured/reconstructed modes, configurable expansion, safe text, mobile layout")

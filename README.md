@@ -4,7 +4,14 @@ Keep airport forecasts on the record, then compare them with later METAR/SPECI o
 
 <!-- coolcode:guide -->
 Try the strongest winds or the coldest airport, then select a place to see its last 24 hours. Pick a dot to read the weather in everyday units and check the forecast saved before that report. Search by place, province or airport code. The separate airport directory includes facilities without saved weather.
+Choose a Halifax report in the 24-hour chart. See which local date it falls on and check the day’s high and low in Weather Archive. When a forecast check is available, open the separate temperature comparison near local noon.
 <!-- /coolcode:guide -->
+
+## From a report to a local weather day
+
+[Choose a Halifax report](https://coolcode.ca/flightweather/?airport=CYHZ#workspace). A report just after midnight UTC can belong to the previous day at the airport. The day links use the report timestamp and a verified ICAO to ECCC climate station mapping in `/forecastreceipt/data/station-days.json`. The airport’s time zone determines the date. Ambiguous or absent mappings and imports have no day links.
+
+Weather Archive retrieves daily weather, which can arrive later. Forecast Receipt appears only for an indexed local date with a NOAA GFS prediction and a matching ECCC reading. It checks a temperature near noon independently of the selected METAR or aviation forecast. The small public index is optional and the request carries no report, coordinate or private input.
 
 ## Refresh airport codes
 
