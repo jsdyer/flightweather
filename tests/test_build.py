@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -6,6 +7,7 @@ import tempfile
 import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build import ROOT, build, metadata
+from airport_pages import build_airports
 
 
 class BuildTests(unittest.TestCase):
@@ -57,6 +59,44 @@ class BuildTests(unittest.TestCase):
             report = max(station["observations"], key=lambda r: r["obsTime"])
             self.assertEqual(latest, {k: report[k] for k in latest})
             self.assertNotIn("rawOb", latest)
+
+    def test_directory_distinguishes_names_and_links_same_place(self):
+        site = self.root / 'dist'
+        (site / 'data').mkdir(parents=True)
+        (site / 'data/picker.json').write_text('{"airports":[{"icao":"CYFB"}]}')
+        build_airports(self.root, site)
+        directory = site / 'airports'
+        index = (directory / 'index.html').read_text()
+        self.assertIn('href="#region-CA-BC"', index)
+        records = json.loads((self.root / 'web/data/airports.json').read_text())['records']
+        lookup = {row['id']: row for row in records}
+        titles = set()
+        list_labels = dict(re.findall(r'<li id="record-([0-9]+)"><a href="\./\1/">(.*?)</a>', index))
+        for key, row in lookup.items():
+            html = (directory / key / 'index.html').read_text()
+            heading = re.search('<h1>(.*?)</h1>', html)[1]
+            self.assertNotIn(heading.casefold(), titles)
+            titles.add(heading.casefold())
+            self.assertIn(f'<title>{heading} · Flight Weather</title>', html)
+            self.assertEqual(list_labels[key], heading)
+            self.assertIn(f'href="../#record-{key}"', html)
+            self.assertIn(f'rel="canonical" href="https://coolcode.ca/flightweather/airports/{key}/"', html)
+            if row['type'] == 'closed':
+                self.assertIn('listed closed', heading)
+                self.assertNotIn('?airport=', html)
+            others = re.findall(r'href="\.\./([0-9]+)/"', html)
+            self.assertEqual(len(set(others)), len(others))
+            self.assertLessEqual(len(others), 4)
+            for other in others:
+                self.assertNotEqual(other, key)
+                candidate = lookup[other]
+                if row['name'].casefold() != candidate['name'].casefold():
+                    self.assertEqual(row['region'], candidate['region'])
+                    self.assertTrue(row['municipality'].strip())
+                    self.assertEqual(row['municipality'].strip().casefold(), candidate['municipality'].strip().casefold())
+        twin = (directory / '40036/index.html').read_text()
+        self.assertIn('Twin Lakes Airport · Cariboo, BC · CA-0390 · listed closed', twin)
+        self.assertIn('href="../508872/">Twin Lakes Airport · 150 Mile House, BC · CA-0856', twin)
 
     def test_url_matches_tool_id(self):
         self.edit(url="/different/")

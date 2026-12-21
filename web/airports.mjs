@@ -18,8 +18,10 @@ async function initialise() {
       results.replaceChildren();
       for (const record of hits.slice(0, 40)) {
         const item = document.createElement('li');
-        const link = document.createElement('a'); link.href = `./${encodeURIComponent(record.id)}/`; link.textContent = record.name;
-        const info = document.createElement('span'); info.textContent = ` — ${[record.iata, record.icao, record.municipality, record.region].filter(Boolean).join(' · ')}`;
+        const link = document.createElement('a'); link.href = `./${encodeURIComponent(record.id)}/`; link.textContent = document.getElementById(`record-${record.id}`)?.textContent || record.name;
+        const info = document.createElement('span');
+        const extra = [record.icao, record.municipality].filter(field => field && !link.textContent.includes(field));
+        if (extra.length) info.textContent = ' — ' + extra.join(' · ');
         item.append(link, info); results.append(item);
       }
     }

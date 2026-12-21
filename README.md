@@ -15,6 +15,8 @@ Weather Archive retrieves daily weather, which can arrive later. Forecast Receip
 
 ## Refresh airport codes
 
+The [airport directory](https://coolcode.ca/flightweather/airports/) groups entries by province or territory. Each record links back to its highlighted directory entry. Up to four other records share its name or its reported municipality and region. The identifiers distinguish similarly named facilities, including those listed as closed. These links make no claim about proximity, flight suitability or current operating conditions.
+
 Run `python3 scripts/refresh_airports.py` to retrieve the public OurAirports CSV and update the Canadian subset. Review `web/data/airports.json`, run the normal checks and publish. The community data is distributed under the Unlicense. Its refresh is independent of the hourly airport-weather collector.
 
 ## Use it
