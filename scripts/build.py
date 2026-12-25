@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 from urllib.parse import urlsplit
 from airport_pages import build_airports
 from weather_store import publish
@@ -58,6 +59,32 @@ def add_board(data):
     picker.write_text(json.dumps(index, separators=(",", ":")) + "\n")
 
 
+def station_archive(data):
+    """A portable receipt for each recorded airport, even when the ledger exceeds the import limit."""
+    files = sorted((data/'stations').glob('*.json'))
+    if not files:
+        return ''
+    path = data/'stations.zip'
+    with ZipFile(path, 'w') as archive:
+        for file in files:
+            # Stable metadata and file order avoid changing the archive on identical builds.
+            archive.writestr(ZipInfo(file.name), file.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
+    with ZipFile(path) as archive:
+        for file in files:
+            if archive.read(file.name) != file.read_bytes():
+                raise ValueError('Receipt changed in ZIP: ' + file.name)
+    size = path.stat().st_size
+    if size > 10_000_000:
+        print('::warning::Station ZIP exceeds 10 MB. Review growth of the report window.')
+    oversized = [f.name for f in files if f.stat().st_size > 30_000_000]
+    if oversized:
+        print('::warning::Some receipts exceed the browser import limit: ' + ', '.join(oversized))
+    label = f'{size / 1_000_000:.2f} MB' if size >= 1_000_000 else f'{(size + 999) // 1000} kB'
+    return (f'<a href="./data/stations.zip" download>Airport receipts · ZIP · {label}</a>'
+            f'<small>Unzip to import one of {len(files)} airport files. '
+            'The combined JSON can exceed the 30 MB import limit.</small>')
+
+
 def build(root=ROOT):
     tool = metadata(root)
     output = root / "dist"
@@ -85,6 +112,11 @@ def build(root=ROOT):
             "{{VISIT_COUNTER}}": '<script defer src="/assets/tool-metrics.js" referrerpolicy="no-referrer"></script>',
             "{{ISSUE_LINK}}": f'<a href="https://coolcode.ca/report/?tool={slug}" referrerpolicy="no-referrer">Report an issue</a>',
         }
+        reporting['{{STATION_ARCHIVE}}'] = ''
+        if tool['id'] == 'flightweather' and tool['source'] == 'https://github.com/jsdyer/flightweather':
+            publish(stage/'data')
+            add_board(stage/'data')
+            reporting['{{STATION_ARCHIVE}}'] = station_archive(stage/'data')
         for placeholder, markup in reporting.items():
             if placeholder not in page:
                 raise ValueError(f"Missing template placeholder: {placeholder}")
@@ -92,9 +124,7 @@ def build(root=ROOT):
         if re.search(r"\{\{[A-Z_]+\}\}", page):
             raise ValueError("Unresolved template placeholder in web/index.html")
         index.write_text(page, encoding="utf-8")
-        if tool['id'] == 'flightweather' and tool['source'] == 'https://github.com/jsdyer/flightweather':
-            publish(stage/'data')
-            add_board(stage/'data')
+        if on_coolcode and slug == "flightweather":
             build_airports(root, stage)
         (stage / ".nojekyll").touch()
         if output.exists():

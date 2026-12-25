@@ -5,6 +5,7 @@ from pathlib import Path
 import os
 import shutil
 import json
+from zipfile import ZipFile
 import tempfile
 import threading
 from playwright.sync_api import sync_playwright, expect
@@ -39,7 +40,15 @@ def main():
                     "name":"Montréal", "zone":"America/Toronto", "days":{}}}}))
                 page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
                 expect(page.locator("#airport-name")).to_have_text(default["label"])
-                assert not page.evaluate("performance.getEntriesByType('resource').some(r=>r.name.includes('/ledger.json'))")
+                assert not page.evaluate(r"performance.getEntriesByType('resource').some(r=>/\/data\/(ledger\.json|stations\.zip)/.test(r.name))")
+                with page.expect_download() as event:
+                    page.locator('a[href="./data/stations.zip"]').click()
+                with ZipFile(event.value.path()) as receipts:
+                    stations = ROOT / 'dist/data/stations'
+                    assert receipts.namelist() == sorted(f.name for f in stations.glob('*.json'))
+                    for name in receipts.namelist():
+                        assert receipts.read(name) == (stations/name).read_bytes()
+                page.evaluate('window.scrollTo(0,0)')
                 assert 'strangeskies/#q='+default['icao'] in page.locator('#nearby-links a[href*=strangeskies]').get_attribute('href')
                 assert page.locator('#nearby-links a[href*=terminalpulse]').count()==1
                 expect(page.locator("#across-canada")).to_be_visible()
