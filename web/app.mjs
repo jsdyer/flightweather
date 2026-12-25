@@ -144,7 +144,7 @@ $('airport-search').onkeydown=e=>{
   if(e.key==='Enter'&&$('airports').querySelectorAll('button').length===1)$('airports').querySelector('button').click();
 };
 $('capture').onchange=()=>{ $('airport-search').value='';selectCapture(); };
-$('forecast').onchange=()=>{edition=view.forecasts.find(f=>f.id===$('forecast').value)||null;renderForecast();};$('mode').onchange=()=>view&&renderComparison();$('metric').onchange=()=>view&&drawChart();$('save').onclick=()=>ledger&&download('flight-weather-'+airport+'-receipt.json',JSON.stringify(ledger),'application/json');$('csv').onclick=()=>download('flight-weather-'+airport+'.csv',csv([['airport','TAF_issue_UTC','TAF_first_captured_UTC','observation_UTC','captured_before_observation','wind_forecast_kt','wind_observed_kt','wind_difference_kt','visibility_forecast_SM','visibility_observed_SM','ceiling_forecast_ft_AGL','ceiling_observed_ft_AGL','conditional_groups','pairing_note'],...pairs.map(p=>[airport,edition.issueTime,edition.firstCapturedAt,new Date(p.observation.obsTime*1000).toISOString(),p.prospective,p.forecast?.wspd,p.observation.wspd,p.windDifference,vis(p.forecast),vis(p.observation),ceil(p.forecast),ceil(p.observation),p.conditional.map(g=>g.fcstChange+(g.probability||'')).join('; '),p.reason||''])]),'text/csv');$('import').onchange=async()=>{const file=$('import').files[0];if(!file)return;try{if(file.size>30_000_000)throw Error('Import limit is 30 MB.');const parsed=validateLedger(JSON.parse(await file.text()));imported=parsed;await start();}catch(e){message('Could not import: '+e.message+' The current record is unchanged.');}finally{$('import').value='';}};$('make-config').onclick=()=>{const code=$('new-icao').value.trim().toUpperCase(),label=$('new-label').value.trim();$('config-entry').textContent=/^[A-Z]{4}$/.test(code)&&label?JSON.stringify({icao:code,label,region:''},null,2):'Enter a four-letter ICAO code and an airport label.';};
+$('forecast').onchange=()=>{edition=view.forecasts.find(f=>f.id===$('forecast').value)||null;renderForecast();};$('mode').onchange=()=>view&&renderComparison();$('metric').onchange=()=>view&&drawChart();$('save').onclick=()=>ledger&&download('flight-weather-'+airport+'-receipt.json',JSON.stringify(ledger),'application/json');$('csv').onclick=()=>download('flight-weather-'+airport+'.csv',csv([['airport','TAF_issue_UTC','TAF_first_captured_UTC','observation_UTC','captured_before_observation','wind_forecast_kt','wind_observed_kt','wind_difference_kt','visibility_forecast_SM','visibility_observed_SM','ceiling_forecast_ft_AGL','ceiling_observed_ft_AGL','conditional_groups','pairing_note'],...pairs.map(p=>[airport,edition.issueTime,edition.firstCapturedAt,new Date(p.observation.obsTime*1000).toISOString(),p.prospective,p.forecast?.wspd,p.observation.wspd,p.windDifference,vis(p.forecast),vis(p.observation),ceil(p.forecast),ceil(p.observation),p.conditional.map(g=>g.fcstChange+(g.probability||'')).join('; '),p.reason||''])]),'text/csv');$('import').onchange=async()=>{const file=$('import').files[0];if(!file)return;try{if(file.size>30_000_000)throw Error('Import limit is 30 MB.');const parsed=validateLedger(JSON.parse(await file.text()));imported=parsed;$('mist').hidden=$('mist-jump').hidden=true;await start();}catch(e){message('Could not import: '+e.message+' The current record is unchanged.');}finally{$('import').value='';}};$('make-config').onclick=()=>{const code=$('new-icao').value.trim().toUpperCase(),label=$('new-label').value.trim();$('config-entry').textContent=/^[A-Z]{4}$/.test(code)&&label?JSON.stringify({icao:code,label,region:''},null,2):'Enter a four-letter ICAO code and an airport label.';};
 
 function renderBoard(){
   const visible=!imported && captureAt===catalogue.retrievedAt && !!catalogue.latestReports;
@@ -288,6 +288,14 @@ new ResizeObserver(([entry])=>{
   if(width>0&&width!==dayWidth){dayWidth=width;$('day-metric').onchange?.();}
 }).observe($('day-chart'));
 
+// Keep the historical replay independent of the rotating board and local receipts.
+const replay=Promise.all([import('./mist.mjs'),read('./data/fog-days.json')])
+  .then(([module,record])=>{
+    if(imported)return;
+    module.mount(record);
+    $('mist').hidden=$('mist-jump').hidden=false;
+  }).catch(()=>{ $('mist').hidden=$('mist-jump').hidden=true; });
+
 try{
   const [config,index]=await Promise.all([read('./config.json'),read('./data/picker.json')]);
   catalogue=index;
@@ -296,6 +304,8 @@ try{
   airport=match?.icao||config.defaultAirport;
   await start();
   if(requested && !match && view)message('The airport in this link has no saved reports here. Showing '+airport+' instead. Choose another airport above.');
+  if(['#mist','#across-canada','#workspace'].includes(location.hash))await replay;
+  if(location.hash==='#mist'&&!$('mist').hidden)$('mist').scrollIntoView();
   if(location.hash==='#across-canada')$('across-canada').scrollIntoView();
   if(location.hash==='#workspace'&&view)$('airport-name').scrollIntoView({block:'start'});
 }catch(e){message(e.message);}

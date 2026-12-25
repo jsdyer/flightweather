@@ -1,0 +1,77 @@
+#mist{margin:1rem 0 1.5rem;padding:clamp(.8rem,2vw,1.65rem);background:#fff;border:1px solid #b2ccda;border-radius:13px;scroll-margin-top:1rem;line-height:1.35}
+#mist :is(button,select){min-height:42px;padding:.5rem .75rem;font-size:.94rem}
+#mist select{padding-right:2.3rem;margin-top:.3rem}
+#mist h2{font:400 clamp(1.8rem,4vw,2.65rem)/1.05 Georgia,serif;letter-spacing:-.035em;margin:0}
+#mist .mist-kicker{margin:0 0 .45rem;font-size:.78rem;font-weight:750;letter-spacing:.12em;color:#175f73;text-transform:uppercase}
+.mist-head,.mist-result,.mist-links,.mist-controls{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;justify-content:space-between}
+.mist-head{margin-bottom:1rem}
+.mist-head label{margin:0;min-width:0;max-width:100%}
+.mist-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.mist-card{display:flex;flex-direction:column;border-radius:9px;overflow:hidden;border:1px solid #cad9e5;background:#f2f7f9}
+#mist .mist-card h3{display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap;background:#15344c;color:#fff;font-size:1.13rem;padding:.64rem 1rem;margin:0}
+#mist .mist-card h3 small{font:600 .82rem/1.2 ui-monospace,monospace;letter-spacing:.08em;color:#8be5d8}
+#mist #mist-b h3 small{color:#ffd49e}
+.mist-strip{height:clamp(90px,10vw,148px);background:#b8d4de url(./tarmac.svg) center/100% 100% no-repeat;position:relative}
+.mist-strip:after{content:"";position:absolute;inset:0;background:linear-gradient(#e0edf1 55%,#c7d8dd 72%,#d2e2e5 82%,transparent 115%);opacity:var(--haze,0)}
+.mist-strip.mist-unavailable{background:repeating-linear-gradient(45deg,#d3e2ea 0 8px,#dceaf1 8px 16px)}
+.mist-reading,.mist-note{display:flex;gap:.25rem .65rem;justify-content:space-between;align-items:baseline;flex-wrap:wrap;padding:.4rem 1rem 0;font-size:1rem}
+.mist-reading strong{font-size:clamp(1.6rem,3vw,2.1rem);letter-spacing:-.04em;line-height:1.12}
+.mist-reading span{font-variant-numeric:tabular-nums;font-weight:650}
+.mist-note{font-size:.87rem;padding-bottom:.7rem;color:#37546b}
+.mist-dew:before{content:" · "}.mist-weather:first-letter{text-transform:uppercase}.mist-weather{font-weight:700;color:#234c62}
+.mist-result{margin:.75rem 0;background:#ffefdb;color:#663311;border-radius:.45rem;padding:.55rem 1rem}
+#mist-finding{font:600 clamp(1rem,2vw,1.22rem)/1.35 Georgia,serif;flex:1 1 20rem;margin:0}
+#mist-flip{background:#783708;border-color:#783708}
+#mist-flip:hover{background:#592903}
+.mist-play{display:grid;grid-template-columns:auto 1fr;gap:.75rem 1.4rem;align-items:center}
+.mist-controls{justify-content:flex-start;gap:.35rem}
+#mist-clock{width:100%;font-size:1.05rem;font-weight:750;font-variant-numeric:tabular-nums;margin:0 0 .3rem}
+#mist-peak{background:white;color:var(--ink)}
+#mist-peak:hover{background:#e7f3f8}
+.mist-track{min-width:0}
+#mist-chart{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));height:3.5rem;border-bottom:1px solid var(--line)}
+#mist-chart div{display:flex;align-items:flex-end;justify-content:center;gap:1px;cursor:pointer}
+#mist-chart div:hover{background:#e3f1f2}
+#mist-chart div[aria-current]{background:#ffebc8;outline:2px solid var(--ink);border-radius:2px}
+#mist-chart i{width:32%;background:#026a72;min-height:1px}
+#mist-chart i+i{background:#bd5516}
+#mist-chart i.missing{display:block;visibility:hidden}
+#mist-slider{display:block;accent-color:#17324a;padding:0;margin:0;width:100%;cursor:pointer;min-height:1.9rem;height:1.9rem;border:0}
+.mist-ticks{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#mist-key{grid-column:1/-1;font-size:.82rem;color:#39576c;margin:0}
+.mist-links{margin:.85rem 0;color:var(--muted);font-size:.86rem}
+.mist-links a{font-weight:700}
+#mist-method{padding:.9rem 0 0;font-size:.93rem;line-height:1.55}
+#mist-method summary{color:var(--blue);font-weight:700}
+#mist-raw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem}
+#mist-raw pre{font-size:.9rem;margin:.4rem 0;line-height:1.5}
+#mist-raw p{margin:.3rem 0}
+@media(max-width:760px){
+  .mist-head label,.mist-result button{width:100%}
+  .mist-play,#mist-raw{grid-template-columns:1fr}
+  #mist .mist-card h3,.mist-reading,.mist-note{padding-left:.62rem;padding-right:.62rem}
+  .mist-controls{gap:.4rem}
+  #mist .mist-controls button{font-size:.9rem;padding:.45rem;flex:1 0 auto}
+  .mist-views{gap:.45rem}
+  .mist-note{font-size:.83rem}
+  .mist-strip{background-size:cover;background-position:40% center}
+  .mist-links{gap:.35rem}
+}
+@media(max-width:560px){
+  #mist .mist-card h3{font-size:.96rem;display:block}
+  #mist .mist-card h3 small,.mist-reading span{display:block;margin-top:.18rem;font-size:.85rem}
+  .mist-reading{display:block;font-size:.9rem}
+  .mist-reading strong{font-size:clamp(1.25rem,5vw,1.75rem)}
+  .mist-note{font-size:.8rem}
+  .mist-dew{display:block}.mist-dew:before{content:none}
+  .mist-strip{height:76px;background-size:100% 100%}
+  #mist .mist-kicker{font-size:.7rem;letter-spacing:.08em}
+  #mist .mist-result{padding:.75rem}
+  #mist select{font-size:.86rem}
+  #mist .mist-controls button{font-size:.8rem;padding:.45rem .32rem}
+}
+@media(max-width:370px){
+  #mist select{font-size:.78rem;padding-left:.38rem;padding-right:1.8rem;background-position:right .45rem center}
+  #mist .mist-card h3 small{font-size:.77rem}
+  .mist-note{font-size:.76rem}
+}

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 164" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2b6685"/><stop offset=".63" stop-color="#88bdbf"/><stop offset="1" stop-color="#ffd59e"/></linearGradient>
+  <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#172d42"/><stop offset="1" stop-color="#305565"/></linearGradient>
+  <g id="edge" fill="#ffe39a">
+   <circle cx="300" cy="101" r="1.7"/><circle cx="286" cy="105" r="2"/><circle cx="266" cy="111" r="2.2"/><circle cx="236" cy="120" r="2.8"/><circle cx="188" cy="134" r="3.2"/><circle cx="116" cy="155" r="4"/>
+  </g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0h640v100H0z"/>
+ <g fill="#fbe9d4" opacity=".55"><path d="M0 40l80-4 15 2 40-1 42 4H0zM317 32l66-6 95 6H317zM416 40l72-2 48-3 104 6zM145 61l51-5 54 5z"/></g>
+ <g fill="#487d89"><path d="M0 63l25 1 33 8 52-10 75 22 28-8 11 3 41-4 54 9 32-4 51 8 63-14 52 9 42-11 81-8v42H0z"/></g>
+ <path fill="#234c62" d="M0 78l85 10 23-6 121 11 32-2 104 5 60-7 29 3 130-8 56-9v30H0z"/>
+ <g fill="#163348">
+  <path d="M0 94h63V81l55-6 75 8v7h26v-5h18v8h38v8H0zM465 100V87h72v-7h60v8h43v12z"/>
+  <path d="M123 94l2-35-13-4-3-14h51l-3 14-13 4 3 35zM116 39l7-5h23l7 5z"/>
+  <path d="M135 36V15m7 20V24m-14 10V23m-20 31h53" fill="none" stroke="#163348" stroke-width="2"/>
+  <circle cx="135" cy="14" r="2.8" fill="#ff955a"/>
+  <path d="M113 44h43l-2 7h-39z" fill="#ffde93"/>
+  <path d="M124 43v9m10 0v-9m11 0v9" stroke="#163348" stroke-width="3"/>
+  <path d="M70 85h38m50 0h31m282 7h52m20-7h49" stroke="#f3ce88" fill="none" stroke-width="3" stroke-dasharray="6 4"/>
+  <path d="M487 85V48" fill="none" stroke="#163348" stroke-width="2"/>
+  <path d="M488 48l29 7v6l-29-3z" fill="#fd8949"/><path d="M496 50l5 1v8h-5zm11 2l5 2v6h-5z" fill="#fff5da"/>
+ </g>
+ <path d="M0 98h640v66H0z" fill="url(#ground)"/>
+ <path d="M308 99h24l226 65H82z" fill="#456474"/>
+ <path d="M310 101L104 164m226-63l206 63" stroke="#c6d9dd" stroke-width="1.6"/>
+ <path d="M319 102h2l1 4h-4zm-1 9h4l1 7h-6zm-2 14h8l2 13h-12zm-4 25h16l1 14h-18z" fill="#eeeae1"/>
+ <use href="#edge"/><use href="#edge" transform="translate(640 0) scale(-1 1)"/>
+ <path d="M0 112h248m144 0h248" fill="none" stroke="#8adeff" stroke-dasharray="4 21" stroke-width="3"/>
+</svg>

@@ -3,9 +3,20 @@
 Keep airport forecasts on the record, then compare them with later METAR/SPECI observations. An independent static CoolCode tool using NOAA/NWS Aviation Weather Center reports. No account or API key required.
 
 <!-- coolcode:guide -->
+Vancouver and Victoria both reported 4°C on December 6, 2026. Vancouver’s reported visibility was 200 times Victoria’s. Choose **48 hours earlier** to see which airport had fog then. Move the slider through either day or try Toronto, Halifax and Moncton.
 Try the strongest winds or the coldest airport, then select a place to see its last 24 hours. Pick a dot to read the weather in everyday units and check the forecast saved before that report. Search by place, province or airport code. The separate airport directory includes facilities without saved weather.
 Choose a Halifax report in the 24-hour chart. See which local date it falls on and check the day’s high and low in Weather Archive. When a forecast check is available, open the separate temperature comparison near local noon.
 <!-- /coolcode:guide -->
+
+## Same temperature, different view
+
+[Compare Vancouver and Victoria at 12:00 UTC on December 6](https://coolcode.ca/flightweather/?mist=coast&at=2026120612#mist). Both airports reported 4°C and a dew point of 4°C. Vancouver’s visibility was 25 statute miles (about 40 km). Victoria reported fog and ⅛ mile (about 201 m). [Exactly 48 hours earlier](https://coolcode.ca/flightweather/?mist=coast&at=2026120412#mist), at 2°C in both places, Vancouver reported ¼ mile and Victoria 20 miles. Try 13:00 that day too.
+
+- Replay [Toronto Pearson and Billy Bishop](https://coolcode.ca/flightweather/?mist=toronto&at=2026120510#mist) and [Halifax and Moncton](https://coolcode.ca/flightweather/?mist=east&at=2026121701#mist). The earlier/later control keeps the UTC hour fixed. **Featured hour** returns to the selected example on each day. **Link to this hour** opens the displayed date, pair and time.
+- Each day uses uniquely timed routine METARs at the whole UTC hour, excluding special reports. The five chosen days have 237 observations out of 240 possible station hours. Raw message, first save time and a link to the retained source edition are available under the replay. The scene is illustrative. The bars compare reported airport visibility on a shared 0–30 statute mile axis.
+- The raw visibility field preserves fractions such as `1/8SM`. The provider’s separate numeric value can round that to 0.13. The replay checks that both agree to within half a hundredth of a mile and uses the raw fraction for calculations. It skips ratios for limits such as `10+`, missing readings or automatic reports of 9 miles and up. These conservative rules leave 99 comparable hours. Visibility follows reporting increments. A ratio of reported distances does not quantify actual sight lines, the severity of fog or the cause of a difference.
+- Data comes from [NOAA/NWS Aviation Weather Center](https://aviationweather.gov/data/api/). All 237 records were checked against separate historical queries for the five chosen UTC days, comparing the raw message, station, observation time, weather codes, temperature, dew point and decoded visibility. See also [Transport Canada AIM, MET 8](https://tc.canada.ca/sites/default/files/2026-03/aim-2026-1_met_en.pdf).
+- The frozen extract in [web/data/fog-days.json](web/data/fog-days.json) is independent of the rolling forecast comparison and local imports. To reproduce it from a checkout containing the [original archive revision](https://github.com/jsdyer/flightweather/tree/95af4a0fd20d5fc0d82267c31949d02837fe7beb/web/data/history), run `python3 scripts/fog_days.py | cmp - web/data/fog-days.json`. Normal hourly refreshes leave this selection intact.
 
 ## From a report to a local weather day
 

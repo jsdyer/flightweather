@@ -1,10 +1,58 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Canadian Airport Weather, Wind and Forecast History · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta property="og:title" content="Flight Weather · CoolCode"><meta property="og:description" content="Compare Canadian airports by wind, temperature and visibility. Follow a day of weather and check each report against an earlier forecast."><link rel="canonical" href="https://coolcode.ca/{{TOOL_ID}}/"><link rel="stylesheet" href="./style.css?v=conditions5">{{VISIT_COUNTER}}<script type="module" src="./app.mjs?v=conditions5"></script></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Canadian Airport Weather, Wind and Forecast History · CoolCode</title><meta name="description" content="{{DESCRIPTION}}"><meta property="og:title" content="Flight Weather · CoolCode"><meta property="og:description" content="Compare Canadian airports by wind, temperature and visibility. Follow a day of weather and check each report against an earlier forecast."><link rel="canonical" href="https://coolcode.ca/{{TOOL_ID}}/"><link rel="stylesheet" href="./style.css?v=conditions5"><link rel="stylesheet" href="./mist.css">{{VISIT_COUNTER}}<script type="module" src="./app.mjs?v=views1"></script></head>
 <body><a class="skip" href="#workspace">Skip to airport reports</a><header><a class="brand" href="https://coolcode.ca/">CoolCode<span>Field instruments</span></a><nav><a href="./airports/">Airport codes</a><a href="#method">How comparisons work</a><a href="{{SOURCE_URL}}">Source & guide</a></nav></header>
 <main><section class="hero"><div><p class="eyebrow">{{TITLE}}</p>
 <h1>Airport forecasts and observations</h1>
-<p class="lede"><a href="#across-canada" id="board-link">Compare weather across Canada</a> or choose an airport. Step through the last 24 hours and see what the forecast said before each report arrived.</p>
+<p class="lede"><a href="#across-canada" id="board-link">Compare weather across Canada</a> or choose an airport. <span id="mist-jump" hidden>Two airports at 4°C. <a href="#mist">Which one was in fog?</a></span></p>
 <div class="notice">A weather evidence explorer for curiosity and comparison. Use official aviation briefings for flight planning.</div></div>
 <div id="airport-picker" class="airport-picker"><label for="airport-search">Find an airport</label><input id="airport-search" type="search" placeholder="Try Halifax, YYZ, CYFB or Québec…"><p class="small"><span id="match-count" role="status"></span> · <a href="./airports/">All Canadian airport codes</a></p><div id="airports" class="airport-list"></div></div></section>
+
+<section id="mist" aria-labelledby="mist-heading" hidden>
+  <div class="mist-head">
+    <div>
+      <p class="mist-kicker">Airport visibility · Dec 2026</p>
+      <h2 id="mist-heading">Who could see farther?</h2>
+    </div>
+    <label>Replay a day
+      <select id="mist-day" aria-label="Airport pair and date in UTC"></select>
+    </label>
+  </div>
+  <div class="mist-views">
+    <div class="mist-card" id="mist-a"></div>
+    <div class="mist-card" id="mist-b"></div>
+  </div>
+  <div class="mist-result">
+    <p id="mist-finding" aria-live="polite" aria-atomic="true"></p>
+    <button id="mist-flip">48 hours earlier</button>
+  </div>
+  <div class="mist-play">
+    <div class="mist-controls">
+      <label for="mist-slider" id="mist-clock"></label>
+      <button id="mist-back" aria-label="Previous hour">−1 h</button>
+      <button id="mist-next" aria-label="Next hour">+1 h</button>
+      <button id="mist-peak">Featured hour</button>
+    </div>
+    <div class="mist-track">
+      <div id="mist-chart" aria-hidden="true"></div>
+      <input type="range" id="mist-slider" min="0" max="23" step="1" aria-describedby="mist-key">
+      <div class="mist-ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+    </div>
+    <p id="mist-key"></p>
+  </div>
+  <div class="mist-links">
+    <a id="mist-link">Link to this hour</a>
+    <span>Illustrations show the contrast. Actual views vary.</span>
+  </div>
+  <details id="mist-method">
+    <summary>See the original weather reports and check the numbers</summary>
+    <p id="mist-math"></p>
+    <div id="mist-raw"></div>
+    <p>Each METAR is a routine airport weather report. The first time group ends in Z for UTC. The distance ending in SM gives visibility in statute miles. FG means fog. The two temperatures separated by a slash are air temperature and dew point in whole degrees Celsius. An M means below zero.</p>
+    <p><a href="https://marine.weather.gov/glossary.php?word=Dew+point">Dew point</a> is the temperature at which air would become saturated if cooled at constant pressure without changing its moisture content. A match after rounding does not tell you how far someone could see. Look at the visibility report itself. Fog can vary across an airport.</p>
+    <p>These examples use the same UTC hour at both airports. Only hours with a single routine report per airport qualify for a comparison. We skip special updates and leave gaps in the chart. If the data feed flags a limit such as 10+, see the original code above. We skip that ratio. For automatic reports (AUTO), a sensor samples its immediate surroundings. We also omit comparisons at 9 miles or more for AUTO.</p>
+    <p>Distance ratios compare reported values, which come in steps. A statute mile is 1.609344 km. The distance refers to visibility at the airport, separate from any runway visual range in feet. The scenes illustrate the difference without modelling the actual light, landscape or sight lines. These five days were chosen for contrast and cannot show how often this happens.</p>
+    <p>Archived by CoolCode from the <a href="https://aviationweather.gov/data/api/">NOAA/NWS Aviation Weather Center</a>. <a href="./data/fog-days.json">Five days of selected records</a> · <a href="https://tc.canada.ca/sites/default/files/2026-03/aim-2026-1_met_en.pdf">Transport Canada weather guide, section 8</a></p>
+  </details>
+</section>
 
 <section id="across-canada" class="board" hidden aria-labelledby="board-title">
 <div class="board-head"><div><p class="eyebrow">Across Canada · saved observations</p><h2 id="board-title">Which airports stand out?</h2></div>
@@ -31,7 +79,7 @@
 <div id="reading" aria-live="polite" aria-atomic="true"><strong id="reading-time"></strong><p id="plain"></p><p id="prediction"></p></div>
 <button id="open-edition">Explore this forecast</button>
 <div id="station-links" hidden></div>
-<details><summary>Original report and weather terms</summary><pre id="day-raw"></pre><p>A METAR is a routine airport observation. A SPECI is an extra report, so the dots can bunch up as conditions change. A TAF is an airport forecast. The ceiling generally marks the lowest broken or overcast layer. Dew point is the temperature at which cooling air would become saturated.</p><p>Wind comes from the direction shown. The summary converts knots to km/h and statute miles to km. TEMPO describes temporary conditions, PROB gives a probability and BECMG marks a transition. Some uncommon weather codes stay as printed. See the <a href="https://aviationweather.gov/help/data/">Aviation Weather Center report guide</a>.</p></details>
+<details><summary>Original report and weather terms</summary><pre id="day-raw"></pre><p>A METAR is a routine airport observation. A SPECI is an extra report, so the dots can bunch up as conditions change. A TAF is an airport forecast. The ceiling generally marks the lowest broken or overcast layer. <a href="https://marine.weather.gov/glossary.php?word=Dew+point">Dew point</a> is the temperature at which cooling air would become saturated.</p><p>Wind comes from the direction shown. The summary converts knots to km/h and statute miles to km. TEMPO describes temporary conditions, PROB gives a probability and BECMG marks a transition. Some uncommon weather codes stay as printed. See the <a href="https://aviationweather.gov/help/data/">Aviation Weather Center report guide</a>.</p></details>
 </section>
 <button id="matched" hidden>Show the latest forecast with a later observation</button><nav aria-label="More about this airport" id="nearby-links"></nav><section class="forecast-section"><div class="section-heading"><div><p class="eyebrow">THE FORECAST ON RECORD</p><h3>What did the forecast say?</h3></div><span id="forecast-badge" class="badge"></span></div><label for="forecast">TAF issue time · UTC</label><select id="forecast"></select><p id="forecast-date" class="small"></p><details><summary>Read the original TAF</summary><pre id="raw-forecast"></pre></details><div id="periods" class="periods"></div></section>
 <section class="comparison"><div class="section-heading"><div><p class="eyebrow">FORECAST & OBSERVATION</p><h3 id="comparison-title" tabindex="-1">What happened next?</h3></div><button id="csv">Export comparisons CSV</button></div><div class="controls"><div><label for="mode">Comparison evidence</label><select id="mode"><option value="prospective">Saved before observation</option><option value="reconstructed">Issued before observation (reconstructed)</option></select></div><div><label for="metric">Chart measure</label><select id="metric"><option value="wind">Wind speed · knots</option><option value="ceiling">Ceiling · feet AGL</option></select></div></div><p id="comparison-note" class="small"></p><div id="chart" class="chart"></div><div class="table-wrap"><table><caption id="comparison-caption">Reports within the selected forecast window</caption><thead><tr><th>Observation · UTC</th><th>Wind: forecast / observed</th><th>Visibility: forecast / observed</th><th>Ceiling: forecast / observed</th><th>Context</th></tr></thead><tbody id="comparison-rows"></tbody></table></div></section></div><aside><label for="capture">Dated capture</label><select id="capture"></select><p class="small">Earlier captures keep the airports and reports available at that time.</p><div class="actions vertical"><button id="save" disabled>Save receipt JSON</button><a href="./data/ledger.json" download>Published archive · all airports (large JSON)</a><small id="airport-share-note" hidden>Reload to leave the imported receipt.</small><label class="file-button">Import receipt JSON<input id="import" type="file" accept="application/json,.json"></label></div><details><summary>Add another airport</summary><p>Edit <code>web/config.json</code> in the repository, add an ICAO code and label, then run <strong>Flight Weather · Refresh reports</strong>. The public viewer will include it after collection and deployment.</p><label for="new-icao">ICAO code</label><input id="new-icao" maxlength="4" placeholder="CYWG"><label for="new-label">Label</label><input id="new-label" placeholder="Winnipeg"><button id="make-config">Show config entry</button><pre id="config-entry"></pre><a href="https://github.com/jsdyer/flightweather/edit/main/web/config.json">Edit airport configuration</a></details></aside></section>
